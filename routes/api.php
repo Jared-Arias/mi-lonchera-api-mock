@@ -1,0 +1,55 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\RoleOperationsController;
+use App\Http\Controllers\Api\StudentOrderController;
+use Illuminate\Support\Facades\Route;
+
+// Public health & info
+Route::get('/health', fn () => response()->json([
+    'service' => 'mi-lonchera-api-mock',
+    'status' => 'ok',
+    'timestamp' => now()->toIso8601String(),
+    'demoAccounts' => [
+        ['identifier' => 'estudiante', 'password' => '123456', 'role' => 'student'],
+        ['identifier' => 'tutor', 'password' => '123456', 'role' => 'guardian'],
+        ['identifier' => 'cajero', 'password' => '123456', 'role' => 'cashier'],
+        ['identifier' => 'operador', 'password' => '123456', 'role' => 'operator'],
+        ['identifier' => 'admin', 'password' => '123456', 'role' => 'bar_admin'],
+    ],
+]));
+
+// Public auth & catalog
+Route::post('/auth/login', [AuthController::class, 'login']);
+Route::get('/catalog', [CatalogController::class, 'index']);
+Route::get('/bars', [CatalogController::class, 'bars']);
+
+// Protected endpoints (Bearer token)
+Route::middleware('api.token')->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Student
+    Route::get('/student/orders', [StudentOrderController::class, 'index']);
+    Route::post('/student/orders', [StudentOrderController::class, 'store']);
+    Route::get('/student/orders/{code}', [StudentOrderController::class, 'show']);
+
+    // Guardian
+    Route::get('/guardian/overview', [RoleOperationsController::class, 'guardianOverview']);
+    Route::patch('/guardian/children/{childId}', [RoleOperationsController::class, 'updateChildControls']);
+
+    // Bar & Operator
+    Route::get('/bar/queue', [RoleOperationsController::class, 'barQueue']);
+    Route::patch('/bar/orders/{code}/status', [RoleOperationsController::class, 'updateOrderStatus']);
+    Route::post('/bar/qr/validate', [RoleOperationsController::class, 'validateQr']);
+    Route::patch('/bar/products/{productId}/availability', [RoleOperationsController::class, 'toggleProductAvailability']);
+
+    // POS (Cashier)
+    Route::get('/pos/overview', [RoleOperationsController::class, 'posOverview']);
+    Route::get('/pos/students', [RoleOperationsController::class, 'posStudents']);
+    Route::post('/pos/sales', [RoleOperationsController::class, 'posCreateSale']);
+
+    // Admin
+    Route::get('/admin/overview', [RoleOperationsController::class, 'adminOverview']);
+});

@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class CatalogController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $category = $request->query('category');
+        $search = trim((string) $request->query('q', ''));
+        $includeUnavailable = $request->boolean('include_unavailable', false);
+
+        $query = DB::table('products')->orderBy('category')->orderBy('name');
+
+        if (! $includeUnavailable) {
+            $query->where('is_available', true);
+        }
+
+        if ($category && $category !== 'Todos') {
+            $query->where('category', $category);
+        }
+
+        if ($search !== '') {
+            $like = '%'.strtolower($search).'%';
+            $query->whereRaw('LOWER(name) LIKE ?', [$like]);
+        }
+
+        $rows = $query->get();
+
+        $items = $rows->map(fn ($row) => $this->formatProduct($row))->values();
+        $featured = $rows->firstWhere('is_featured_combo', 1);
+
+        return response()->json([
+            'categories' => ['Todos', 'Combos', 'Bebidas', 'Frutas', 'Salados', 'Dulces'],
+            'featuredCombo' => $featured ? [
+                'id' => $featured->id,
+                'title' => $featured->name,
+                'subtitle' => $featured->subtitle ?? '',
+                'price' => (int) $featured->price,
+                'priceFormatted' => $this->formatMoney((int) $featured->price),
+                'imageUrl' => $featured->image_url,
+            ] : null,
+            'items' => $items,
+            'total' => $items->count(),
+        ]);
+    }
+
+    public function bars(): JsonResponse
+    {
+        $bars = DB::table('bars')->get()->map(fn ($bar) => [
+            'id' => $bar->id,
+            'name' => $bar->name,
+            'isOpen' => (bool) $bar->is_open,
+            'nextPickupSlotLabel' => $bar->next_pickup_slot_label,
+        ]);
+
+        return response()->json([
+            'bars' => $bars,
+            'pickupSlots' => [
+                ['id' => 'asap', 'label' => 'Lo antes posible'],
+                ['id' => 'recreo', 'label' => 'Recreo 10:30'],
+                ['id' => 'almuerzo', 'label' => 'Almuerzo 12:45'],
+            ],
+            'paymentMethods' => [
+                ['code' => 'cash', 'label' => 'Efectivo'],
+                ['code' => 'monthly_charge', 'label' => 'Mensualidad'],
+            ],
+        ]);
+    }
+
+    private function formatProduct(object $row): array
+    {
+        return [
+            'id' => $row->id,
+            'barId' => $row->bar_id,
+            'category' => $row->category,
+            'name' => $row->name,
+            'subtitle' => $row->subtitle,
+            'price' => (int) $row->price,
+            'priceFormatted' => $this->formatMoney((int) $row->price),
+            'imageUrl' => $row->image_url,
+            'isSuggested' => (bool) $row->is_suggested,
+            'isFeaturedCombo' => (bool) $row->is_featured_combo,
+            'isAvailable' => (bool) $row->is_available,
+            'tags' => json_decode($row->tags ?? '[]', true) ?: [],
+            'preparationMinutes' => (int) $row->preparation_minutes,
+        ];
+    }
+
+    private function formatMoney(int $amount): string
+    {
+        return '$'.number_format($amount, 0, ',', '.');
+    }
+}

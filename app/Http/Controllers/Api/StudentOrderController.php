@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class StudentOrderController extends Controller
+{
+    private const PICKUP_LABELS = [
+        'asap' => 'Lo antes posible',
+        'recreo' => 'Recreo 10:30',
+        'almuerzo' => 'Almuerzo 12:45',
+    ];
+
+    public function index(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $orders = DB::table('orders')
+            ->where('student_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn ($order) => $this->serializeOrder($order))
+            ->values();
+
+        $activeOrder = $orders->first(
+            fn ($order) => in_array($order['status'], ['pending', 'accepted', 'ready'], true)
+        );
+
+        return response()->json([
+            'activeOrder' => $activeOrder,
+            'orders' => $orders,
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->purchase_status === 'paused' || $user->purchase_status === 'suspended') {
+            return response()->json([
+                'error' => 'Tus compras están pausadas por el tutor.',
+                'code' => 'PURCHASES_PAUSED',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'pickupSlot' => ['nullable', 'string'],
+            'paymentMethod' => ['nullable', 'in:cash,monthly_charge'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.productId' => ['required', 'string'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $pickupSlot = $validated['pickupSlot'] ?? 'asap';
+        $pickupLabel = self::PICKUP_LABELS[$pickupSlot] ?? 'Lo antes posible';
+        $paymentMethod = $validated['paymentMethod'] ?? 'cash';
+
+        $productIds = collect($validated['items'])->pluck('productId')->unique()->values();
+        $products = DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id');
+
+        $totalAmount = 0;
+        $totalQuantity = 0;
+        $lineItems = [];
+
+        foreach ($validated['items'] as $entry) {
+            $product = $products->get($entry['productId']);
+            if (! $product || ! $product->is_available) {
+                return response()->json([
+                    'error' => 'Uno de los productos ya no está disponible.',
+                    'code' => 'PRODUCT_UNAVAILABLE',
+                ], 422);
+            }
+            $qty = (int) $entry['quantity'];
+            $subtotal = (int) $product->price * $qty;
+            $totalAmount += $subtotal;
+            $totalQuantity += $qty;
+            $lineItems[] = [
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'unit_price' => (int) $product->price,
+                'quantity' => $qty,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        if ($paymentMethod === 'monthly_charge' && $user->available_balance < $totalAmount) {
+            return response()->json([
+                'error' => 'Saldo disponible insuficiente para este pedido.',
+                'code' => 'LIMIT_EXCEEDED',
+            ], 422);
+        }
+
+        $code = 'ML-'.random_int(100000, 999999);
+        $qrToken = 'QR-'.Str::upper(Str::random(12));
+
+        $orderId = DB::transaction(function () use (
+            $user,
+            $code,
+            $qrToken,
+            $totalAmount,
+            $totalQuantity,
+            $paymentMethod,
+            $pickupSlot,
+            $pickupLabel,
+            $lineItems
+        ) {
+            $id = DB::table('orders')->insertGetId([
+                'code' => $code,
+                'bar_id' => 'bar-central',
+                'bar_name' => 'Bar central',
+                'student_id' => $user->id,
+                'student_name' => $user->name,
+                'status' => 'ready',
+                'total_amount' => $totalAmount,
+                'total_quantity' => $totalQuantity,
+                'payment_method' => $paymentMethod,
+                'pickup_slot' => $pickupSlot,
+                'pickup_label' => $pickupLabel,
+                'qr_token' => $qrToken,
+                'channel' => 'app',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($lineItems as $line) {
+                DB::table('order_items')->insert([
+                    ...$line,
+                    'order_id' => $id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            if ($paymentMethod === 'monthly_charge') {
+                $user->decrement('available_balance', $totalAmount);
+            }
+
+            return $id;
+        });
+
+        $order = DB::table('orders')->where('id', $orderId)->first();
+
+        return response()->json([
+            'order' => $this->serializeOrder($order),
+        ], 201);
+    }
+
+    public function show(Request $request, string $code): JsonResponse
+    {
+        $order = DB::table('orders')->where('code', $code)->first();
+
+        if (! $order) {
+            return response()->json(['error' => 'Orden no encontrada.'], 404);
+        }
+
+        return response()->json([
+            'order' => $this->serializeOrder($order),
+        ]);
+    }
+
+    private function serializeOrder(object $order): array
+    {
+        $items = DB::table('order_items')
+            ->where('order_id', $order->id)
+            ->get()
+            ->map(fn ($item) => [
+                'id' => $item->product_id,
+                'name' => $item->product_name,
+                'price' => (int) $item->unit_price,
+                'quantity' => (int) $item->quantity,
+                'subtotal' => (int) $item->subtotal,
+            ])
+            ->values()
+            ->all();
+
+        $payload = [
+            'type' => 'MI_LONCHERA_ORDER',
+            'order_code' => $order->code,
+            'qr_token' => $order->qr_token,
+            'pickup' => $order->pickup_slot,
+            'payment' => $order->payment_method,
+            'items' => array_map(fn ($i) => [
+                'product_id' => $i['id'],
+                'quantity' => $i['quantity'],
+            ], $items),
+        ];
+
+        return [
+            'id' => (string) $order->id,
+            'orderId' => $order->code,
+            'code' => $order->code,
+            'barId' => $order->bar_id,
+            'barName' => $order->bar_name,
+            'studentName' => $order->student_name,
+            'status' => $order->status,
+            'totalPrice' => (int) $order->total_amount,
+            'totalQuantity' => (int) $order->total_quantity,
+            'paymentMethod' => $order->payment_method,
+            'pickupSlot' => $order->pickup_slot,
+            'pickupLabel' => $order->pickup_label,
+            'qrToken' => $order->qr_token,
+            'payloadString' => json_encode($payload),
+            'items' => $items,
+            'createdAt' => $order->created_at,
+        ];
+    }
+}
