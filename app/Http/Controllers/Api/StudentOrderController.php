@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -147,6 +148,14 @@ class StudentOrderController extends Controller
         });
 
         $order = DB::table('orders')->where('id', $orderId)->first();
+
+        RealtimeBroadcaster::emit('orders', 'created', [
+            'code' => $code,
+            'studentId' => (string) $user->id,
+            'studentName' => $user->name,
+            'status' => 'ready',
+            'totalAmount' => $totalAmount,
+        ]);
 
         return response()->json([
             'order' => $this->serializeOrder($order),

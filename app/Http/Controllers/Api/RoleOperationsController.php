@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,13 @@ class RoleOperationsController extends Controller
         $child->increment('available_balance', $validated['amount']);
         $child->refresh();
 
+        RealtimeBroadcaster::emit('balance', 'topup', [
+            'studentId' => (string) $child->id,
+            'studentName' => $child->name,
+            'amount' => (int) $validated['amount'],
+            'availableBalance' => $child->available_balance,
+        ]);
+
         return response()->json([
             'ok' => true,
             'amount' => (int) $validated['amount'],
@@ -155,6 +163,12 @@ class RoleOperationsController extends Controller
         }
 
         $child->save();
+
+        RealtimeBroadcaster::emit('balance', 'controls_updated', [
+            'studentId' => (string) $child->id,
+            'purchaseStatus' => $child->purchase_status,
+            'dailyLimit' => $child->daily_limit,
+        ]);
 
         return response()->json([
             'child' => [
@@ -222,6 +236,11 @@ class RoleOperationsController extends Controller
             return response()->json(['error' => 'Orden no encontrada.'], 404);
         }
 
+        RealtimeBroadcaster::emit('orders', 'status_updated', [
+            'code' => $code,
+            'status' => $validated['status'],
+        ]);
+
         return response()->json([
             'ok' => true,
             'code' => $code,
@@ -254,6 +273,13 @@ class RoleOperationsController extends Controller
             'updated_at' => now(),
         ]);
 
+        RealtimeBroadcaster::emit('orders', 'delivered', [
+            'code' => $order->code,
+            'studentId' => (string) $order->student_id,
+            'studentName' => $order->student_name,
+            'status' => 'delivered',
+        ]);
+
         return response()->json([
             'ok' => true,
             'code' => $order->code,
@@ -278,6 +304,11 @@ class RoleOperationsController extends Controller
         DB::table('products')->where('id', $productId)->update([
             'is_available' => $next,
             'updated_at' => now(),
+        ]);
+
+        RealtimeBroadcaster::emit('catalog', 'availability_changed', [
+            'productId' => $productId,
+            'isAvailable' => $next,
         ]);
 
         return response()->json([
@@ -462,6 +493,12 @@ class RoleOperationsController extends Controller
             }
         });
 
+        RealtimeBroadcaster::emit('orders', 'pos_sale', [
+            'code' => $code,
+            'studentId' => $student ? (string) $student->id : null,
+            'totalAmount' => $totalAmount,
+        ]);
+
         return response()->json([
             'ok' => true,
             'code' => $code,
@@ -569,6 +606,10 @@ class RoleOperationsController extends Controller
 
         $bar = DB::table('bars')->where('id', 'bar-central')->first();
 
+        RealtimeBroadcaster::emit('bar', 'status_updated', [
+            'isOpen' => (bool) ($bar?->is_open ?? $validated['isOpen']),
+        ]);
+
         return response()->json([
             'ok' => true,
             'bar' => [
@@ -607,6 +648,11 @@ class RoleOperationsController extends Controller
             'preparation_minutes' => 5,
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+
+        RealtimeBroadcaster::emit('catalog', 'product_created', [
+            'productId' => $id,
+            'name' => trim($validated['name']),
         ]);
 
         return response()->json([
@@ -653,6 +699,10 @@ class RoleOperationsController extends Controller
         DB::table('products')->where('id', $productId)->update($update);
         $fresh = DB::table('products')->where('id', $productId)->first();
 
+        RealtimeBroadcaster::emit('catalog', 'product_updated', [
+            'productId' => $fresh->id,
+        ]);
+
         return response()->json([
             'ok' => true,
             'product' => [
@@ -688,6 +738,12 @@ class RoleOperationsController extends Controller
                     ->increment('available_balance', (int) $order->total_amount);
             }
         });
+
+        RealtimeBroadcaster::emit('orders', 'refunded', [
+            'code' => $order->code,
+            'studentId' => (string) $order->student_id,
+            'refundedAmount' => (int) $order->total_amount,
+        ]);
 
         return response()->json([
             'ok' => true,

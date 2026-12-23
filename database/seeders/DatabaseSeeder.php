@@ -156,6 +156,35 @@ class DatabaseSeeder extends Seeder
             ['dulce-4', 'Dulces', 'Granola dulce', 'Barras crocantes con miel natural.', 3700, false, false, ['energia']],
         ];
 
+        $foodImages = [
+            'combo-destacado' => 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&q=80',
+            'combo-1' => 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600&q=80',
+            'combo-2' => 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=600&q=80',
+            'combo-3' => 'https://images.unsplash.com/photo-1511690743698-d9d85f2fbf38?w=600&q=80',
+            'combo-4' => 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=80',
+            'bebida-1' => 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=600&q=80',
+            'bebida-2' => 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=600&q=80',
+            'bebida-3' => 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=600&q=80',
+            'bebida-4' => 'https://images.unsplash.com/photo-1546173159-315724a31696?w=600&q=80',
+            'bebida-5' => 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=600&q=80',
+            'bebida-6' => 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=600&q=80',
+            'fruta-1' => 'https://images.unsplash.com/photo-1564093497595-593b96d80180?w=600&q=80',
+            'fruta-2' => 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=600&q=80',
+            'fruta-3' => 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=600&q=80',
+            'fruta-4' => 'https://images.unsplash.com/photo-1464305795204-6f5bbfc7fb81?w=600&q=80',
+            'fruta-5' => 'https://images.unsplash.com/photo-1519996529931-28324d5a630e?w=600&q=80',
+            'salado-1' => 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=600&q=80',
+            'salado-2' => 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600&q=80',
+            'salado-3' => 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600&q=80',
+            'salado-4' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=600&q=80',
+            'salado-5' => 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=600&q=80',
+            'salado-6' => 'https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=600&q=80',
+            'dulce-1' => 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=600&q=80',
+            'dulce-2' => 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600&q=80',
+            'dulce-3' => 'https://images.unsplash.com/photo-1605090930601-1a9f7d6e625a?w=600&q=80',
+            'dulce-4' => 'https://images.unsplash.com/photo-1517093157656-b9eccef91cb1?w=600&q=80',
+        ];
+
         $productRows = array_map(fn ($p) => [
             'id' => $p[0],
             'bar_id' => 'bar-central',
@@ -163,7 +192,7 @@ class DatabaseSeeder extends Seeder
             'name' => $p[2],
             'subtitle' => $p[3],
             'price' => $p[4],
-            'image_url' => null,
+            'image_url' => $foodImages[$p[0]] ?? 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=80',
             'is_suggested' => $p[5],
             'is_featured_combo' => $p[6],
             'is_available' => true,
@@ -176,7 +205,7 @@ class DatabaseSeeder extends Seeder
         DB::table('products')->upsert(
             $productRows,
             ['id'],
-            ['category', 'name', 'subtitle', 'price', 'is_suggested', 'is_featured_combo', 'is_available', 'tags', 'updated_at']
+            ['category', 'name', 'subtitle', 'price', 'image_url', 'is_suggested', 'is_featured_combo', 'is_available', 'tags', 'updated_at']
         );
 
         // Seed sample historical orders if empty

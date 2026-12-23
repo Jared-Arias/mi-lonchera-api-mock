@@ -25,3 +25,21 @@ services:
         value: file
       - key: QUEUE_CONNECTION
         value: sync
+      - key: BROADCAST_CONNECTION
+        value: reverb
+      - key: REVERB_APP_ID
+        value: "2001"
+      - key: REVERB_APP_KEY
+        value: mi-lonchera-reverb-key
+      - key: REVERB_APP_SECRET
+        value: mi-lonchera-reverb-secret-2026
+      - key: REVERB_HOST
+        value: 127.0.0.1
+      - key: REVERB_SERVER_HOST
+        value: 127.0.0.1
+      - key: REVERB_SERVER_PORT
+        value: "8080"
+      - key: REVERB_PORT
+        value: "8080"
+      - key: REVERB_SCHEME
+        value: http
