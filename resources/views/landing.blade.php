@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=2" />
+    <link rel="stylesheet" href="/landing/styles.css?v=3" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
@@ -97,9 +97,9 @@
     </header>
 
     <main id="contenido">
-      <!-- PORTALE-STYLE VERTICAL GLASS LONCHERA HERO -->
+      <!-- PORTALE-STYLE VERTICAL FROSTED-GLASS LUNCHBOX HERO (Auto-transition on slight scroll) -->
       <section class="portal-hero" id="portalHero" aria-label="Presentación de Mi Lonchera">
-        <div class="portal-sticky">
+        <div class="portal-viewport">
           <!-- Atmospheric Horizon Backdrop -->
           <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true">
             <img src="/landing/assets/hero-bg.jpg" alt="" />
@@ -107,62 +107,65 @@
             <div class="portal-vignette"></div>
           </div>
 
-          <!-- Centerpiece: Vertical Translucent Frosted-Glass Lonchera (Zero outer card!) -->
+          <!-- Centerpiece: Unmistakable Translucent Frosted-Glass Lunchbox (handle + lid + gold clasps) -->
           <div class="portal-stage" id="portalStage" aria-hidden="true">
-            <div class="glass-lonchera" id="glassLonchera">
-              <!-- Top brushed honey-gold lunchbox latch -->
-              <div class="lonchera-clasp"></div>
+            <div class="lunchbox-3d" id="glassLonchera">
+              <!-- Arched Frosted-Glass Carry Handle -->
+              <div class="lunchbox-handle">
+                <div class="handle-mount mount-left"></div>
+                <div class="handle-mount mount-right"></div>
+              </div>
 
-              <!-- Specular refraction overlay -->
-              <div class="glass-refraction"></div>
+              <!-- Side Brushed Honey-Gold Clasps -->
+              <div class="side-clasp clasp-left"></div>
+              <div class="side-clasp clasp-right"></div>
 
-              <!-- Vertical etched glass details mirroring Portale card layout -->
-              <div class="glass-inner">
-                <div class="glass-top-row">
-                  <span class="glass-vertical-tag">BAR ESCOLAR · USD</span>
-                  <!-- Embossed bento / QR chip -->
-                  <div class="glass-chip" aria-hidden="true">
-                    <svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="1.6">
-                      <rect x="2" y="2" width="36" height="28" rx="6" />
-                      <path d="M2 14h36M16 14v16M25 2v12" />
-                    </svg>
-                  </div>
+              <!-- Vertical Frosted-Glass Lunchbox Body -->
+              <div class="lunchbox-body">
+                <div class="glass-refraction"></div>
+
+                <!-- Sculpted Top Lid Band with Center Gold Latch -->
+                <div class="lunchbox-lid">
+                  <span class="lid-label">BAR ESCOLAR · QR</span>
+                  <div class="lid-center-latch"></div>
+                  <span class="lid-badge-dot"></span>
                 </div>
 
-                <!-- Translucent bento compartments glowing in the center -->
-                <div class="bento-compartments">
-                  <div class="bento-cell bento-cell-main">
-                    <!-- Minimalist etched apple silhouette -->
-                    <svg class="bento-glyph" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M24 14c-6-4-14 0-14 10 0 8 5 16 11 16 2 0 3-1 3-1s1 1 3 1c6 0 11-8 11-16 0-10-8-14-14-10Z" />
-                      <path d="M24 14c0-4 3-7 7-8" />
-                      <path d="M24 12c-1-3-4-5-7-5" />
-                    </svg>
-                  </div>
-                  <div class="bento-side-col">
-                    <div class="bento-cell bento-cell-sm">
-                      <svg class="bento-glyph-sm" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                        <rect x="9" y="7" width="14" height="19" rx="4" />
-                        <path d="M12 7V4h8v3M9 15h14" />
+                <!-- Main Translucent Bento Interior -->
+                <div class="lunchbox-interior">
+                  <div class="bento-compartments">
+                    <!-- Upper Main Compartment: Etched Green Apple + Sandwich -->
+                    <div class="bento-cell bento-cell-top">
+                      <svg class="bento-glyph-apple" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M32 19c-8-5-18 0-18 13 0 10 6.5 21 14 21 2.6 0 4-1.4 4-1.4s1.4 1.4 4 1.4c7.5 0 14-11 14-21 0-13-10-18-18-13Z" />
+                        <path d="M32 19c0-5 4-9 9-10" />
+                        <path d="M32 16c-1.5-4-5-6.5-9-6.5" />
                       </svg>
                     </div>
-                    <div class="bento-cell bento-cell-sm">
-                      <svg class="bento-glyph-sm" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">
-                        <rect x="6" y="6" width="7" height="7" rx="1.5" />
-                        <rect x="19" y="6" width="7" height="7" rx="1.5" />
-                        <rect x="6" y="19" width="7" height="7" rx="1.5" />
-                        <path d="M19 19h3v3h-3zM24 24h2v2h-2zM24 19h2v2h-2zM19 24h2v2h-2z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
 
-                <!-- Bottom etched serial + vertical brand mark -->
-                <div class="glass-bottom-row">
-                  <span class="glass-serial">ML · 2841 · QR</span>
-                  <div class="glass-brand-vertical">
-                    <span class="glass-brand-dot"></span>
-                    <span>MI LONCHERA</span>
+                    <!-- Lower Split Compartments: Juice Bottle + QR Pass -->
+                    <div class="bento-bottom-row">
+                      <div class="bento-cell bento-cell-sub">
+                        <svg class="bento-glyph-sm" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="11" y="9" width="14" height="21" rx="4" />
+                          <path d="M14 9V5h8v4M11 17h14" />
+                        </svg>
+                      </div>
+                      <div class="bento-cell bento-cell-sub">
+                        <svg class="bento-glyph-sm" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6">
+                          <rect x="7" y="7" width="8" height="8" rx="1.8" />
+                          <rect x="21" y="7" width="8" height="8" rx="1.8" />
+                          <rect x="7" y="21" width="8" height="8" rx="1.8" />
+                          <path d="M21 21h3.5v3.5H21zM26.5 26.5H29V29h-2.5zM26.5 21H29v2.5h-2.5zM21 26.5h2.5V29H21z" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Bottom Etched Brand Bar -->
+                  <div class="lunchbox-footer-etch">
+                    <span class="etch-code">USD · LIVE</span>
+                    <span class="etch-brand">MI LONCHERA</span>
                   </div>
                 </div>
               </div>
@@ -181,7 +184,7 @@
                 Sin Filas Ni Efectivo
               </h1>
               <div class="portal-ctas">
-                <a class="btn btn-white" href="#funciones">Ver funciones</a>
+                <button type="button" class="btn btn-white" id="heroEnterBtn">Ver funciones</button>
                 <a class="btn btn-outline-glass" href="#piloto">Solicitar piloto</a>
               </div>
             </div>
@@ -192,19 +195,19 @@
                 una sola app. Pedidos anticipados con QR, billetera prepagada en
                 dólares, carnet escolar y POS rápido en tiempo real.
               </p>
-              <a class="scroll-hint-inline" href="#funciones" aria-label="Deslizar hacia abajo">
-                <span>Desliza para explorar</span>
+              <button type="button" class="scroll-hint-inline" id="heroScrollHint" aria-label="Entrar a la siguiente sección">
+                <span>Desliza para entrar</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 5v14M5 12l7 7 7-7" />
                 </svg>
-              </a>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
       <!-- LIVE METRICS BAND -->
-      <section class="metrics-band" aria-label="Indicadores clave">
+      <section class="metrics-band" id="metricas" aria-label="Indicadores clave">
         <div class="container metrics-grid">
           <div class="metric-item reveal">
             <span class="metric-value">5 roles</span>
@@ -546,6 +549,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=2"></script>
+    <script src="/landing/script.js?v=3"></script>
   </body>
 </html>
