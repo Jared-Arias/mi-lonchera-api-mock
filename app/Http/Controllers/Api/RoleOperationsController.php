@@ -50,6 +50,9 @@ class RoleOperationsController extends Controller
                 'spentToday' => Currency::convertFromBase($spentTodayBase, $currency),
                 'ordersCount' => $childOrders->count(),
                 'restrictions' => $child->restrictions ?? [],
+                'allowedSlots' => $child->allowed_slots ?? ['asap', 'recreo', 'almuerzo'],
+                'lowBalanceThreshold' => Currency::convertFromBase((float) ($child->low_balance_threshold ?? 5.0), $currency),
+                'notifyOnPurchase' => (bool) ($child->notify_on_purchase ?? true),
             ];
         })->values();
 
@@ -73,10 +76,10 @@ class RoleOperationsController extends Controller
             ];
         })->values();
 
-        $lowThreshold = (float) ($currency['low_balance_threshold'] ?? 5.0);
         $alerts = [];
         foreach ($children as $child) {
-            if ($child['availableBalance'] < $lowThreshold) {
+            $childThreshold = (float) ($child['lowBalanceThreshold'] ?? $currency['low_balance_threshold'] ?? 5.0);
+            if ($child['availableBalance'] < $childThreshold) {
                 $alerts[] = [
                     'id' => "low-balance-{$child['id']}",
                     'type' => 'low_balance',
@@ -96,6 +99,45 @@ class RoleOperationsController extends Controller
             }
         }
 
+        // Nutrition / category consumption breakdown across children
+        $categoryRows = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
+            ->whereIn('orders.student_id', $childIds)
+            ->where('orders.status', '!=', 'cancelled')
+            ->select(
+                DB::raw("COALESCE(products.category, 'Otros') as category"),
+                DB::raw('SUM(order_items.subtotal) as total_amount'),
+                DB::raw('SUM(order_items.quantity) as items_count')
+            )
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        $totalCatAmount = (float) $categoryRows->sum('total_amount');
+        $categoryBreakdown = $categoryRows->map(fn ($row) => [
+            'category' => $row->category,
+            'amount' => Currency::convertFromBase((float) $row->total_amount, $currency),
+            'itemsCount' => (int) $row->items_count,
+            'percent' => $totalCatAmount > 0 ? (int) round(((float) $row->total_amount / $totalCatAmount) * 100) : 0,
+        ])->values();
+
+        // Wallet recharge history
+        $topUps = DB::table('wallet_transactions')
+            ->whereIn('student_id', $childIds)
+            ->orderByDesc('created_at')
+            ->limit(25)
+            ->get()
+            ->map(fn ($tx) => [
+                'id' => (string) $tx->id,
+                'studentId' => (string) $tx->student_id,
+                'studentName' => $tx->student_name,
+                'amount' => Currency::convertFromBase((float) $tx->amount, $currency),
+                'note' => $tx->note ?? 'Recarga de saldo',
+                'createdAt' => $tx->created_at,
+            ])
+            ->values();
+
         $familyBalance = round((float) $children->sum('availableBalance'), (int) $currency['decimals']);
         $totalSpentToday = round((float) $children->sum('spentToday'), (int) $currency['decimals']);
 
@@ -105,6 +147,8 @@ class RoleOperationsController extends Controller
             'totalSpentToday' => $totalSpentToday,
             'children' => $children,
             'recentOrders' => $recentOrders,
+            'topUps' => $topUps,
+            'categoryBreakdown' => $categoryBreakdown,
             'alerts' => $alerts,
         ]);
     }
@@ -112,6 +156,8 @@ class RoleOperationsController extends Controller
     public function topUpChildBalance(Request $request, int $childId): JsonResponse
     {
         $currency = Currency::active($request);
+        /** @var User|null $guardian */
+        $guardian = $request->user();
         $child = User::where('id', $childId)->where('role', 'student')->first();
 
         if (! $child) {
@@ -120,11 +166,24 @@ class RoleOperationsController extends Controller
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:'.$currency['min_amount'], 'max:'.$currency['max_amount']],
+            'note' => ['nullable', 'string', 'max:100'],
         ]);
 
         $amountBase = Currency::convertToBase((float) $validated['amount'], $currency);
         $child->available_balance = round((float) $child->available_balance + $amountBase, 2);
         $child->save();
+
+        DB::table('wallet_transactions')->insert([
+            'student_id' => $child->id,
+            'student_name' => $child->name,
+            'guardian_id' => $guardian?->id,
+            'type' => 'topup',
+            'amount' => $amountBase,
+            'currency_code' => 'USD',
+            'note' => $validated['note'] ?? 'Recarga desde panel familiar',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
 
@@ -161,6 +220,9 @@ class RoleOperationsController extends Controller
             'dailyLimit' => ['sometimes', 'numeric', 'min:0', 'max:'.$currency['max_amount']],
             'purchaseStatus' => ['sometimes', 'in:enabled,paused,suspended'],
             'restrictions' => ['sometimes', 'array'],
+            'allowedSlots' => ['sometimes', 'array'],
+            'lowBalanceThreshold' => ['sometimes', 'numeric', 'min:0', 'max:'.$currency['max_amount']],
+            'notifyOnPurchase' => ['sometimes', 'boolean'],
         ]);
 
         if (array_key_exists('dailyLimit', $validated)) {
@@ -172,11 +234,21 @@ class RoleOperationsController extends Controller
         if (array_key_exists('restrictions', $validated)) {
             $child->restrictions = $validated['restrictions'];
         }
+        if (array_key_exists('allowedSlots', $validated)) {
+            $child->allowed_slots = array_values($validated['allowedSlots']);
+        }
+        if (array_key_exists('lowBalanceThreshold', $validated)) {
+            $child->low_balance_threshold = Currency::convertToBase((float) $validated['lowBalanceThreshold'], $currency);
+        }
+        if (array_key_exists('notifyOnPurchase', $validated)) {
+            $child->notify_on_purchase = (bool) $validated['notifyOnPurchase'];
+        }
 
         $child->save();
 
         $convertedLimit = Currency::convertFromBase((float) $child->daily_limit, $currency);
         $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
+        $convertedThreshold = Currency::convertFromBase((float) ($child->low_balance_threshold ?? 5.0), $currency);
 
         RealtimeBroadcaster::emit('balance', 'controls_updated', [
             'studentId' => (string) $child->id,
@@ -194,8 +266,137 @@ class RoleOperationsController extends Controller
                 'dailyLimit' => $convertedLimit,
                 'availableBalance' => $convertedBalance,
                 'restrictions' => $child->restrictions ?? [],
+                'allowedSlots' => $child->allowed_slots ?? ['asap', 'recreo', 'almuerzo'],
+                'lowBalanceThreshold' => $convertedThreshold,
+                'notifyOnPurchase' => (bool) ($child->notify_on_purchase ?? true),
             ],
         ]);
+    }
+
+    public function guardianCreateOrderForChild(Request $request, int $childId): JsonResponse
+    {
+        $currency = Currency::active($request);
+        $child = User::where('id', $childId)->where('role', 'student')->first();
+
+        if (! $child) {
+            return response()->json(['error' => 'Estudiante no encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'pickupSlot' => ['nullable', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.productId' => ['required', 'string'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $pickupLabels = [
+            'asap' => 'Lo antes posible',
+            'recreo' => 'Recreo 10:30',
+            'almuerzo' => 'Almuerzo 12:45',
+        ];
+        $pickupSlot = $validated['pickupSlot'] ?? 'recreo';
+        $pickupLabel = $pickupLabels[$pickupSlot] ?? 'Recreo 10:30';
+
+        $productIds = collect($validated['items'])->pluck('productId')->unique()->values();
+        $products = DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id');
+
+        $totalAmountBase = 0.0;
+        $totalQuantity = 0;
+        $lineItems = [];
+
+        foreach ($validated['items'] as $entry) {
+            $product = $products->get($entry['productId']);
+            if (! $product || ! $product->is_available) {
+                return response()->json([
+                    'error' => 'Uno de los productos seleccionados no está disponible.',
+                ], 422);
+            }
+            $qty = (int) $entry['quantity'];
+            $unitPrice = round((float) $product->price, 2);
+            $subtotal = round($unitPrice * $qty, 2);
+            $totalAmountBase = round($totalAmountBase + $subtotal, 2);
+            $totalQuantity += $qty;
+            $lineItems[] = [
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'unit_price' => $unitPrice,
+                'quantity' => $qty,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        if ((float) $child->available_balance < $totalAmountBase) {
+            return response()->json([
+                'error' => "Saldo insuficiente en la cuenta de {$child->name}.",
+                'code' => 'LIMIT_EXCEEDED',
+            ], 422);
+        }
+
+        $code = 'ML-'.random_int(100000, 999999);
+        $qrToken = 'QR-'.Str::upper(Str::random(12));
+
+        DB::transaction(function () use (
+            $child,
+            $code,
+            $qrToken,
+            $totalAmountBase,
+            $totalQuantity,
+            $pickupSlot,
+            $pickupLabel,
+            $lineItems
+        ) {
+            $orderId = DB::table('orders')->insertGetId([
+                'code' => $code,
+                'bar_id' => 'bar-central',
+                'bar_name' => 'Bar central',
+                'student_id' => $child->id,
+                'student_name' => $child->name,
+                'status' => 'ready',
+                'total_amount' => $totalAmountBase,
+                'currency_code' => 'USD',
+                'total_quantity' => $totalQuantity,
+                'payment_method' => 'monthly_charge',
+                'pickup_slot' => $pickupSlot,
+                'pickup_label' => $pickupLabel,
+                'qr_token' => $qrToken,
+                'channel' => 'app',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($lineItems as $line) {
+                DB::table('order_items')->insert([
+                    ...$line,
+                    'order_id' => $orderId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $child->available_balance = round(max(0, (float) $child->available_balance - $totalAmountBase), 2);
+            $child->save();
+        });
+
+        $totalDisplay = Currency::convertFromBase($totalAmountBase, $currency);
+
+        RealtimeBroadcaster::emit('orders', 'created', [
+            'code' => $code,
+            'studentId' => (string) $child->id,
+            'studentName' => $child->name,
+            'status' => 'ready',
+            'totalAmount' => $totalDisplay,
+            'currencyCode' => $currency['code'],
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'currency' => Currency::meta($currency),
+            'code' => $code,
+            'studentName' => $child->name,
+            'pickupLabel' => $pickupLabel,
+            'totalPrice' => $totalDisplay,
+            'totalQuantity' => $totalQuantity,
+        ], 201);
     }
 
     public function barQueue(Request $request): JsonResponse

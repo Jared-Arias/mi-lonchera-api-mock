@@ -48,6 +48,7 @@ Route::middleware('api.token')->group(function () {
     Route::patch('/guardian/children/{childId}', [RoleOperationsController::class, 'updateChildControls']);
     Route::patch('/guardian/students/{childId}/controls', [RoleOperationsController::class, 'updateChildControls']);
     Route::post('/guardian/students/{childId}/topup', [RoleOperationsController::class, 'topUpChildBalance']);
+    Route::post('/guardian/students/{childId}/orders', [RoleOperationsController::class, 'guardianCreateOrderForChild']);
 
     // Bar & Operator
     Route::get('/bar/queue', [RoleOperationsController::class, 'barQueue']);

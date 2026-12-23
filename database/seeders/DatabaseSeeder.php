@@ -65,12 +65,15 @@ class DatabaseSeeder extends Seeder
                 'daily_limit' => 12.00,
                 'available_balance' => 18.50,
                 'restrictions' => ['Maní', 'Bebidas energéticas', 'Colorantes artificiales'],
+                'allowed_slots' => ['asap', 'recreo', 'almuerzo'],
+                'low_balance_threshold' => 5.00,
+                'notify_on_purchase' => true,
                 'guardian_id' => $guardian->id,
                 'api_token' => 'ml-demo-student-token',
             ]
         );
 
-        User::updateOrCreate(
+        $student2 = User::updateOrCreate(
             ['email' => 'sofia@milonchera.edu'],
             [
                 'name' => 'Sofía Morales',
@@ -84,6 +87,9 @@ class DatabaseSeeder extends Seeder
                 'daily_limit' => 10.00,
                 'available_balance' => 15.00,
                 'restrictions' => ['Dulces pausados', 'Lácteos'],
+                'allowed_slots' => ['recreo'],
+                'low_balance_threshold' => 5.00,
+                'notify_on_purchase' => true,
                 'guardian_id' => $guardian->id,
                 'api_token' => 'ml-demo-sofia-token',
             ]
@@ -282,6 +288,33 @@ class DatabaseSeeder extends Seeder
                     'unit_price' => 4.90,
                     'quantity' => 1,
                     'subtotal' => 4.90,
+                    'created_at' => now()->subDay(),
+                    'updated_at' => now()->subDay(),
+                ],
+            ]);
+        }
+
+        if (DB::table('wallet_transactions')->count() === 0) {
+            DB::table('wallet_transactions')->insert([
+                [
+                    'student_id' => $student1->id,
+                    'student_name' => $student1->name,
+                    'guardian_id' => $guardian->id,
+                    'type' => 'topup',
+                    'amount' => 20.00,
+                    'currency_code' => 'USD',
+                    'note' => 'Recarga semanal',
+                    'created_at' => now()->subDays(2),
+                    'updated_at' => now()->subDays(2),
+                ],
+                [
+                    'student_id' => $student2->id,
+                    'student_name' => $student2->name,
+                    'guardian_id' => $guardian->id,
+                    'type' => 'topup',
+                    'amount' => 15.00,
+                    'currency_code' => 'USD',
+                    'note' => 'Recarga lonchera escolar',
                     'created_at' => now()->subDay(),
                     'updated_at' => now()->subDay(),
                 ],

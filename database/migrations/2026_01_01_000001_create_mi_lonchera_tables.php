@@ -20,7 +20,10 @@ return new class extends Migration
             $table->decimal('daily_limit', 10, 2)->default(12.00)->after('purchase_status');
             $table->decimal('available_balance', 10, 2)->default(18.50)->after('daily_limit');
             $table->json('restrictions')->nullable()->after('available_balance');
-            $table->unsignedBigInteger('guardian_id')->nullable()->after('restrictions');
+            $table->json('allowed_slots')->nullable()->after('restrictions');
+            $table->decimal('low_balance_threshold', 10, 2)->default(5.00)->after('allowed_slots');
+            $table->boolean('notify_on_purchase')->default(true)->after('low_balance_threshold');
+            $table->unsignedBigInteger('guardian_id')->nullable()->after('notify_on_purchase');
             $table->string('api_token', 80)->unique()->nullable()->after('remember_token');
         });
 
@@ -79,10 +82,23 @@ return new class extends Migration
             $table->decimal('subtotal', 10, 2);
             $table->timestamps();
         });
+
+        Schema::create('wallet_transactions', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('student_id');
+            $table->string('student_name');
+            $table->unsignedBigInteger('guardian_id')->nullable();
+            $table->string('type')->default('topup');
+            $table->decimal('amount', 10, 2);
+            $table->string('currency_code', 3)->default('USD');
+            $table->string('note')->nullable();
+            $table->timestamps();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('wallet_transactions');
         Schema::dropIfExists('order_items');
         Schema::dropIfExists('orders');
         Schema::dropIfExists('products');

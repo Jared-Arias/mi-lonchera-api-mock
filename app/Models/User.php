@@ -25,6 +25,9 @@ class User extends Authenticatable
         'daily_limit',
         'available_balance',
         'restrictions',
+        'allowed_slots',
+        'low_balance_threshold',
+        'notify_on_purchase',
         'guardian_id',
         'api_token',
     ];
@@ -41,6 +44,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'restrictions' => 'array',
+            'allowed_slots' => 'array',
+            'low_balance_threshold' => 'float',
+            'notify_on_purchase' => 'boolean',
             'daily_limit' => 'float',
             'available_balance' => 'float',
         ];
