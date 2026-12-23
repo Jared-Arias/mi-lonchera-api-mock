@@ -31,70 +31,91 @@
     });
   });
 
-  /* ---------- Portale Scroll-Through-The-Lonchera Effect ---------- */
+  /* ---------- Silky-Smooth Lerp Portale Scroll & 3D Tilt ---------- */
   const portalHero = document.getElementById("portalHero");
   const portalStage = document.getElementById("portalStage");
-  const portalCopy = document.getElementById("portalCopy");
+  const glassLonchera = document.getElementById("glassLonchera");
+  const portalLeft = document.getElementById("portalLeft");
+  const portalRight = document.getElementById("portalRight");
   const portalBackdrop = document.getElementById("portalBackdrop");
-  const scrollCue = document.getElementById("scrollCue");
-  const loncheraFrame = document.getElementById("loncheraFrame");
 
-  if (!prefersReducedMotion && portalHero && portalStage && portalCopy) {
-    let ticking = false;
+  if (!prefersReducedMotion && portalHero && portalStage && glassLonchera) {
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let targetTiltX = 0;
+    let targetTiltY = 0;
+    let currentTiltX = 0;
+    let currentTiltY = 0;
+    let time = 0;
 
-    const updatePortal = () => {
-      ticking = false;
+    const readScrollTarget = () => {
       const rect = portalHero.getBoundingClientRect();
       const scrollable = Math.max(1, portalHero.offsetHeight - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
-
-      // Fly through the glowing lonchera as the user scrolls
-      const scale = 1 + Math.pow(progress, 1.35) * 2.4;
-      const liftY = progress * -54;
-      const stageOpacity =
-        progress < 0.72 ? 1 : Math.max(0, 1 - (progress - 0.72) / 0.28);
-
-      portalStage.style.transform = `translate3d(0, ${liftY}px, 0) scale(${scale.toFixed(3)})`;
-      portalStage.style.opacity = stageOpacity.toFixed(3);
-
-      // Copy gently lifts and fades as you enter the portal
-      const copyFade = Math.max(0, 1 - progress * 2.1);
-      portalCopy.style.transform = `translate3d(0, ${(-progress * 44).toFixed(1)}px, 0)`;
-      portalCopy.style.opacity = copyFade.toFixed(3);
-
-      // Horizon backdrop subtle zoom-in
-      if (portalBackdrop) {
-        portalBackdrop.style.transform = `scale(${(1 + progress * 0.16).toFixed(3)})`;
-      }
-
-      if (scrollCue) {
-        scrollCue.style.opacity = Math.max(0, 1 - progress * 4).toFixed(3);
-      }
+      targetProgress = Math.max(0, Math.min(1, -rect.top / scrollable));
     };
 
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updatePortal);
-      }
-    };
+    window.addEventListener("scroll", readScrollTarget, { passive: true });
+    window.addEventListener("resize", readScrollTarget, { passive: true });
+    readScrollTarget();
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    updatePortal();
-
-    // Subtle 3D tilt parallax on mouse move over hero
     portalHero.addEventListener("pointermove", (event) => {
-      if (!loncheraFrame || event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse") return;
       const nx = (event.clientX / window.innerWidth - 0.5) * 2;
       const ny = (event.clientY / window.innerHeight - 0.5) * 2;
-      loncheraFrame.style.transform = `rotateY(${(nx * 10).toFixed(2)}deg) rotateX(${(-ny * 8).toFixed(2)}deg)`;
+      targetTiltY = nx * 12;
+      targetTiltX = -ny * 9;
     });
 
     portalHero.addEventListener("pointerleave", () => {
-      if (loncheraFrame) {
-        loncheraFrame.style.transform = "rotateY(0deg) rotateX(0deg)";
-      }
+      targetTiltX = 0;
+      targetTiltY = 0;
     });
+
+    const tick = () => {
+      time += 0.016;
+      // Smooth spring-like damping (cinema fluidity, zero scroll stutter)
+      currentProgress += (targetProgress - currentProgress) * 0.095;
+      currentTiltX += (targetTiltX - currentTiltX) * 0.09;
+      currentTiltY += (targetTiltY - currentTiltY) * 0.09;
+
+      const p = currentProgress;
+      const easeP = 1 - Math.pow(1 - p, 2.2);
+
+      // Vertical frosted-glass lonchera flies smoothly toward & through the camera
+      const scale = 1 + Math.pow(p, 1.55) * 4.4;
+      const floatY = Math.sin(time * 1.4) * 6 * (1 - p);
+      const stageOpacity =
+        p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.28);
+
+      portalStage.style.transform = `translate3d(0, ${floatY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      portalStage.style.opacity = stageOpacity.toFixed(3);
+
+      // Subtle 3D perspective angle (like Portale's angled glass card)
+      const baseAngleY = -10 * (1 - easeP);
+      const rotY = baseAngleY + currentTiltY * (1 - p * 0.8);
+      const rotX = currentTiltX * (1 - p * 0.8);
+      glassLonchera.style.transform = `rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+
+      // Bottom-left headline & bottom-right copy part gracefully outward
+      const copyOpacity = Math.max(0, 1 - p * 2.4);
+      if (portalLeft) {
+        portalLeft.style.transform = `translate3d(${(-p * 42).toFixed(1)}px, ${(p * 28).toFixed(1)}px, 0)`;
+        portalLeft.style.opacity = copyOpacity.toFixed(3);
+      }
+      if (portalRight) {
+        portalRight.style.transform = `translate3d(${(p * 42).toFixed(1)}px, ${(p * 28).toFixed(1)}px, 0)`;
+        portalRight.style.opacity = copyOpacity.toFixed(3);
+      }
+
+      // Atmospheric horizon zooms smoothly as you pass through the portal
+      if (portalBackdrop) {
+        portalBackdrop.style.transform = `scale(${(1 + easeP * 0.22).toFixed(4)})`;
+      }
+
+      window.requestAnimationFrame(tick);
+    };
+
+    window.requestAnimationFrame(tick);
   }
 
   /* ---------- Interactive 5-Role Switcher ---------- */
@@ -103,22 +124,22 @@
       tag: "Experiencia Estudiante",
       tagClass: "tag-leaf",
       title: "Pide tu recreo en segundos y retira sin hacer fila",
-      desc: "Explora combos del dÃ­a, guarda tus comidas favoritas, filtra segÃºn tu saldo disponible y muestra tu pase QR animado en el mostrador.",
+      desc: "Explora combos del día, guarda tus comidas favoritas, filtra según tu saldo disponible y muestra tu pase QR animado en el mostrador.",
       image: "/landing/assets/feature-menu.jpg",
       bullets: [
-        "MenÃº visual con sugeridos, favoritos y combos del dÃ­a",
-        "LÃ­nea de tiempo en vivo hasta que el pedido estÃ© listo",
-        "Carnet QR digital y repeticiÃ³n de Ãºltimo pedido en 1 toque",
+        "Menú visual con sugeridos, favoritos y combos del día",
+        "Línea de tiempo en vivo hasta que el pedido esté listo",
+        "Carnet QR digital y repetición de último pedido en 1 toque",
       ],
     },
     guardian: {
-      tag: "Control Familiar Â· Tutor",
+      tag: "Control Familiar · Tutor",
       tagClass: "tag-emerald",
       title: "Tranquilidad total sobre lo que comen y gastan tus hijos",
-      desc: "Administra la billetera escolar desde tu telÃ©fono, define topes diarios, horarios permitidos y haz pre-Ã³rdenes para hijos pequeÃ±os sin celular.",
+      desc: "Administra la billetera escolar desde tu teléfono, define topes diarios, horarios permitidos y haz pre-órdenes para hijos pequeños sin celular.",
       image: "/landing/assets/feature-control.jpg",
       bullets: [
-        "GrÃ¡fico interactivo de consumos y resumen nutricional por categorÃ­a",
+        "Gráfico interactivo de consumos y resumen nutricional por categoría",
         "Bloqueo de alergias y alimentos restringidos en el bar",
         "Pre-orden del tutor, historial de recargas y alertas de saldo bajo",
       ],
@@ -127,36 +148,36 @@
       tag: "Terminal Caja POS",
       tagClass: "tag-leaf",
       title: "Cobra en segundos a consumidor final o a la cuenta del alumno",
-      desc: "DiseÃ±ado para horas pico de recreo: catÃ¡logo tÃ¡ctil, selector buscable de estudiantes, escaneo de carnet QR, vuelto automÃ¡tico y cierre diario.",
+      desc: "Diseñado para horas pico de recreo: catálogo táctil, selector buscable de estudiantes, escaneo de carnet QR, vuelto automático y cierre diario.",
       image: "/landing/assets/feature-pos.jpg",
       bullets: [
-        "EscÃ¡ner de carnet QR escolar para cobrar sin buscar nombres",
-        "GrÃ¡fico financiero interactivo, margen estimado y arqueo exportable",
-        "ValidaciÃ³n de entregas QR y comprobantes del turno",
+        "Escáner de carnet QR escolar para cobrar sin buscar nombres",
+        "Gráfico financiero interactivo, margen estimado y arqueo exportable",
+        "Validación de entregas QR y comprobantes del turno",
       ],
     },
     operator: {
-      tag: "OperaciÃ³n de Cocina & Barra",
+      tag: "Operación de Cocina & Barra",
       tagClass: "tag-honey",
       title: "Cola de pedidos en tiempo real y entrega en 1 toque",
-      desc: "Recibe pedidos al instante por WebSockets, actualiza el estado de preparaciÃ³n, controla stock de agotados y entrega escaneando el QR.",
+      desc: "Recibe pedidos al instante por WebSockets, actualiza el estado de preparación, controla stock de agotados y entrega escaneando el QR.",
       image: "/landing/assets/feature-qr.jpg",
       bullets: [
-        "Bandeja en vivo separada por Pendientes, En preparaciÃ³n y Listos",
-        "EscÃ¡ner QR con linterna y lista rÃ¡pida de entrega en mostrador",
-        "Interruptor instantÃ¡neo para marcar productos agotados",
+        "Bandeja en vivo separada por Pendientes, En preparación y Listos",
+        "Escáner QR con linterna y lista rápida de entrega en mostrador",
+        "Interruptor instantáneo para marcar productos agotados",
       ],
     },
     admin: {
-      tag: "AdministraciÃ³n del Bar",
+      tag: "Administración del Bar",
       tagClass: "tag-emerald",
-      title: "Control total de catÃ¡logo, ingresos y operaciÃ³n diaria",
+      title: "Control total de catálogo, ingresos y operación diaria",
       desc: "Supervisa ventas en efectivo y mensualidad, abre o cierra el bar, edita precios en multimoneda y exporta el reporte diario al instante.",
       image: "/landing/assets/feature-favorites.jpg",
       bullets: [
-        "KPIs de facturaciÃ³n, top productos mÃ¡s vendidos y anulaciones",
-        "EdiciÃ³n rÃ¡pida de catÃ¡logo, precios e inventario en dÃ³lares",
-        "ExportaciÃ³n del reporte diario lista para compartir",
+        "KPIs de facturación, top productos más vendidos y anulaciones",
+        "Edición rápida de catálogo, precios e inventario en dólares",
+        "Exportación del reporte diario lista para compartir",
       ],
     },
   };
@@ -252,10 +273,9 @@
 
     window.setTimeout(() => {
       submitBtn.removeAttribute("disabled");
-      submitBtn.textContent = "Solicitar demostraciÃ³n";
+      submitBtn.textContent = "Solicitar demostración";
       if (formSuccess) formSuccess.hidden = false;
       pilotForm.reset();
     }, 600);
   });
 })();
-
