@@ -16,13 +16,27 @@ class RoleOperationsController extends Controller
         /** @var User $guardian */
         $guardian = $request->user();
 
-        $children = User::where('role', 'student')
+        $childModels = User::where('role', 'student')
             ->when(
                 User::where('guardian_id', $guardian->id)->exists(),
                 fn ($q) => $q->where('guardian_id', $guardian->id)
             )
-            ->get()
-            ->map(fn (User $child) => [
+            ->get();
+
+        $childIds = $childModels->pluck('id')->all();
+
+        $orders = DB::table('orders')
+            ->whereIn('student_id', $childIds)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $children = $childModels->map(function (User $child) use ($orders) {
+            $childOrders = $orders->where('student_id', $child->id);
+            $spentToday = (int) $childOrders
+                ->where('status', '!=', 'cancelled')
+                ->sum('total_amount');
+
+            return [
                 'id' => (string) $child->id,
                 'name' => $child->name,
                 'course' => $child->course,
@@ -30,15 +44,89 @@ class RoleOperationsController extends Controller
                 'purchaseStatus' => $child->purchase_status,
                 'dailyLimit' => $child->daily_limit,
                 'availableBalance' => $child->available_balance,
+                'spentToday' => $spentToday,
+                'ordersCount' => $childOrders->count(),
                 'restrictions' => $child->restrictions ?? [],
-            ])
-            ->values();
+            ];
+        })->values();
+
+        $recentOrders = $orders->take(20)->map(function ($order) {
+            $items = DB::table('order_items')->where('order_id', $order->id)->get();
+            $summary = $items->map(fn ($i) => "{$i->quantity}x {$i->product_name}")->implode(' + ');
+
+            return [
+                'id' => (string) $order->id,
+                'code' => $order->code,
+                'studentId' => (string) $order->student_id,
+                'studentName' => $order->student_name,
+                'barName' => $order->bar_name,
+                'status' => $order->status,
+                'totalPrice' => (int) $order->total_amount,
+                'totalQuantity' => (int) $order->total_quantity,
+                'paymentMethod' => $order->payment_method,
+                'pickupLabel' => $order->pickup_label,
+                'itemsSummary' => $summary ?: 'Consumo escolar',
+                'createdAt' => $order->created_at,
+            ];
+        })->values();
+
+        $alerts = [];
+        foreach ($children as $child) {
+            if ($child['availableBalance'] < 5000) {
+                $alerts[] = [
+                    'id' => "low-balance-{$child['id']}",
+                    'type' => 'low_balance',
+                    'childId' => $child['id'],
+                    'title' => "Saldo bajo en {$child['name']}",
+                    'message' => 'Considera recargar para cubrir sus próximos recreos.',
+                ];
+            }
+            if ($child['purchaseStatus'] !== 'enabled') {
+                $alerts[] = [
+                    'id' => "paused-{$child['id']}",
+                    'type' => 'paused',
+                    'childId' => $child['id'],
+                    'title' => "Compras pausadas para {$child['name']}",
+                    'message' => 'Puedes reactivarlas en cualquier momento desde Controles.',
+                ];
+            }
+        }
 
         $familyBalance = $children->sum('availableBalance');
+        $totalSpentToday = $children->sum('spentToday');
 
         return response()->json([
             'familyBalance' => $familyBalance,
+            'totalSpentToday' => $totalSpentToday,
             'children' => $children,
+            'recentOrders' => $recentOrders,
+            'alerts' => $alerts,
+        ]);
+    }
+
+    public function topUpChildBalance(Request $request, int $childId): JsonResponse
+    {
+        $child = User::where('id', $childId)->where('role', 'student')->first();
+
+        if (! $child) {
+            return response()->json(['error' => 'Estudiante no encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'amount' => ['required', 'integer', 'min:1000', 'max:500000'],
+        ]);
+
+        $child->increment('available_balance', $validated['amount']);
+        $child->refresh();
+
+        return response()->json([
+            'ok' => true,
+            'amount' => (int) $validated['amount'],
+            'child' => [
+                'id' => (string) $child->id,
+                'name' => $child->name,
+                'availableBalance' => $child->available_balance,
+            ],
         ]);
     }
 

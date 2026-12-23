@@ -38,11 +38,14 @@ Route::middleware('api.token')->group(function () {
     // Guardian
     Route::get('/guardian/overview', [RoleOperationsController::class, 'guardianOverview']);
     Route::patch('/guardian/children/{childId}', [RoleOperationsController::class, 'updateChildControls']);
+    Route::patch('/guardian/students/{childId}/controls', [RoleOperationsController::class, 'updateChildControls']);
+    Route::post('/guardian/students/{childId}/topup', [RoleOperationsController::class, 'topUpChildBalance']);
 
     // Bar & Operator
     Route::get('/bar/queue', [RoleOperationsController::class, 'barQueue']);
     Route::patch('/bar/orders/{code}/status', [RoleOperationsController::class, 'updateOrderStatus']);
     Route::post('/bar/qr/validate', [RoleOperationsController::class, 'validateQr']);
+    Route::post('/bar/validate-qr', [RoleOperationsController::class, 'validateQr']);
     Route::patch('/bar/products/{productId}/availability', [RoleOperationsController::class, 'toggleProductAvailability']);
 
     // POS (Cashier)
