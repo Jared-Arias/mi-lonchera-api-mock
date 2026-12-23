@@ -21,18 +21,24 @@ class AuthController extends Controller
         $identifier = strtolower(trim($validated['identifier']));
         $alias = explode('@', $identifier)[0];
 
+        $aliasMap = [
+            'student' => 'estudiante',
+            'guardian' => 'tutor',
+            'cashier' => 'cajero',
+            'pos' => 'cajero',
+            'operator' => 'operador',
+            'bar' => 'admin',
+            'bar_admin' => 'admin',
+        ];
+        $resolvedAlias = $aliasMap[$alias] ?? $alias;
+
         $user = User::whereRaw('LOWER(email) = ?', [$identifier])
-            ->orWhereRaw('LOWER(username) = ?', [$alias])
+            ->orWhereRaw('LOWER(username) = ?', [$resolvedAlias])
             ->first();
 
         if (! $user) {
-            // Fallback to student demo user if unknown email in mock mode
-            $user = User::where('username', 'estudiante')->first();
-        }
-
-        if (! $user) {
             return response()->json([
-                'error' => 'Credenciales inválidas.',
+                'error' => 'Usuario no encontrado. Usa: estudiante, sofia, tutor, cajero, operador o admin.',
             ], 401);
         }
 
