@@ -55,4 +55,8 @@ Route::middleware('api.token')->group(function () {
 
     // Admin
     Route::get('/admin/overview', [RoleOperationsController::class, 'adminOverview']);
+    Route::patch('/admin/bar/status', [RoleOperationsController::class, 'adminUpdateBarStatus']);
+    Route::post('/admin/products', [RoleOperationsController::class, 'adminCreateProduct']);
+    Route::patch('/admin/products/{productId}', [RoleOperationsController::class, 'adminUpdateProduct']);
+    Route::post('/admin/orders/{code}/refund', [RoleOperationsController::class, 'adminRefundOrder']);
 });

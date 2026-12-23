@@ -483,17 +483,217 @@ class RoleOperationsController extends Controller
 
     public function adminOverview(): JsonResponse
     {
-        $orders = DB::table('orders')->get();
+        $orders = DB::table('orders')->orderByDesc('created_at')->get();
         $productsCount = DB::table('products')->count();
         $unavailableCount = DB::table('products')->where('is_available', false)->count();
+        $bar = DB::table('bars')->where('id', 'bar-central')->first();
+
+        $validOrders = $orders->where('status', '!=', 'cancelled');
+
+        $topProducts = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.status', '!=', 'cancelled')
+            ->select(
+                'order_items.product_id as productId',
+                'order_items.product_name as name',
+                DB::raw('SUM(order_items.quantity) as unitsSold'),
+                DB::raw('SUM(order_items.subtotal) as revenue')
+            )
+            ->groupBy('order_items.product_id', 'order_items.product_name')
+            ->orderByDesc('unitsSold')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row) => [
+                'productId' => $row->productId,
+                'name' => $row->name,
+                'unitsSold' => (int) $row->unitsSold,
+                'revenue' => (int) $row->revenue,
+            ])
+            ->values();
+
+        $recentOrders = $orders->take(10)->map(fn ($order) => [
+            'code' => $order->code,
+            'studentName' => $order->student_name,
+            'totalPrice' => (int) $order->total_amount,
+            'totalQuantity' => (int) $order->total_quantity,
+            'status' => $order->status,
+            'paymentMethod' => $order->payment_method,
+            'channel' => $order->channel,
+            'createdAt' => $order->created_at,
+        ])->values();
 
         return response()->json([
-            'revenueToday' => (int) $orders->where('status', '!=', 'cancelled')->sum('total_amount'),
+            'revenueToday' => (int) $validOrders->sum('total_amount'),
+            'cashRevenue' => (int) $validOrders->where('payment_method', 'cash')->sum('total_amount'),
+            'monthlyRevenue' => (int) $validOrders->where('payment_method', 'monthly_charge')->sum('total_amount'),
             'salesCount' => $orders->count(),
+            'appOrdersCount' => $orders->where('channel', 'app')->count(),
+            'posOrdersCount' => $orders->where('channel', 'pos')->count(),
             'refundsCount' => $orders->where('status', 'cancelled')->count(),
             'activeOrdersCount' => $orders->whereIn('status', ['pending', 'accepted', 'ready'])->count(),
             'incidentsCount' => $unavailableCount,
             'totalProducts' => $productsCount,
+            'bar' => $bar ? [
+                'id' => $bar->id,
+                'name' => $bar->name,
+                'isOpen' => (bool) $bar->is_open,
+                'nextPickupSlotLabel' => $bar->next_pickup_slot_label,
+            ] : [
+                'id' => 'bar-central',
+                'name' => 'Bar central',
+                'isOpen' => true,
+                'nextPickupSlotLabel' => 'Recreo 10:30',
+            ],
+            'topProducts' => $topProducts,
+            'recentOrders' => $recentOrders,
+        ]);
+    }
+
+    public function adminUpdateBarStatus(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'isOpen' => ['required', 'boolean'],
+            'nextPickupSlotLabel' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        $update = [
+            'is_open' => $validated['isOpen'],
+            'updated_at' => now(),
+        ];
+
+        if (! empty($validated['nextPickupSlotLabel'])) {
+            $update['next_pickup_slot_label'] = $validated['nextPickupSlotLabel'];
+        }
+
+        DB::table('bars')->where('id', 'bar-central')->update($update);
+
+        $bar = DB::table('bars')->where('id', 'bar-central')->first();
+
+        return response()->json([
+            'ok' => true,
+            'bar' => [
+                'id' => $bar?->id ?? 'bar-central',
+                'name' => $bar?->name ?? 'Bar central',
+                'isOpen' => (bool) ($bar?->is_open ?? $validated['isOpen']),
+                'nextPickupSlotLabel' => $bar?->next_pickup_slot_label ?? 'Recreo 10:30',
+            ],
+        ]);
+    }
+
+    public function adminCreateProduct(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:80'],
+            'category' => ['required', 'in:Combos,Bebidas,Frutas,Salados,Dulces'],
+            'price' => ['required', 'integer', 'min:100', 'max:500000'],
+            'subtitle' => ['nullable', 'string', 'max:160'],
+            'imageUrl' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $id = Str::slug($validated['name']).'-'.Str::lower(Str::random(4));
+
+        DB::table('products')->insert([
+            'id' => $id,
+            'bar_id' => 'bar-central',
+            'category' => $validated['category'],
+            'name' => trim($validated['name']),
+            'subtitle' => $validated['subtitle'] ?? null,
+            'price' => $validated['price'],
+            'image_url' => $validated['imageUrl'] ?: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=80',
+            'is_suggested' => false,
+            'is_featured_combo' => false,
+            'is_available' => true,
+            'tags' => json_encode([]),
+            'preparation_minutes' => 5,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'product' => [
+                'id' => $id,
+                'name' => trim($validated['name']),
+                'category' => $validated['category'],
+                'price' => (int) $validated['price'],
+                'isAvailable' => true,
+            ],
+        ], 201);
+    }
+
+    public function adminUpdateProduct(Request $request, string $productId): JsonResponse
+    {
+        $product = DB::table('products')->where('id', $productId)->first();
+
+        if (! $product) {
+            return response()->json(['error' => 'Producto no encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'name' => ['sometimes', 'string', 'min:2', 'max:80'],
+            'category' => ['sometimes', 'in:Combos,Bebidas,Frutas,Salados,Dulces'],
+            'price' => ['sometimes', 'integer', 'min:100', 'max:500000'],
+            'isAvailable' => ['sometimes', 'boolean'],
+        ]);
+
+        $update = ['updated_at' => now()];
+        if (array_key_exists('name', $validated)) {
+            $update['name'] = trim($validated['name']);
+        }
+        if (array_key_exists('category', $validated)) {
+            $update['category'] = $validated['category'];
+        }
+        if (array_key_exists('price', $validated)) {
+            $update['price'] = $validated['price'];
+        }
+        if (array_key_exists('isAvailable', $validated)) {
+            $update['is_available'] = $validated['isAvailable'];
+        }
+
+        DB::table('products')->where('id', $productId)->update($update);
+        $fresh = DB::table('products')->where('id', $productId)->first();
+
+        return response()->json([
+            'ok' => true,
+            'product' => [
+                'id' => $fresh->id,
+                'name' => $fresh->name,
+                'category' => $fresh->category,
+                'price' => (int) $fresh->price,
+                'isAvailable' => (bool) $fresh->is_available,
+            ],
+        ]);
+    }
+
+    public function adminRefundOrder(string $code): JsonResponse
+    {
+        $order = DB::table('orders')->where('code', $code)->first();
+
+        if (! $order) {
+            return response()->json(['error' => 'Orden no encontrada.'], 404);
+        }
+
+        if ($order->status === 'cancelled') {
+            return response()->json(['error' => 'Esta orden ya fue anulada.'], 409);
+        }
+
+        DB::transaction(function () use ($order) {
+            DB::table('orders')->where('id', $order->id)->update([
+                'status' => 'cancelled',
+                'updated_at' => now(),
+            ]);
+
+            if ($order->payment_method === 'monthly_charge' && $order->student_id) {
+                User::where('id', $order->student_id)
+                    ->increment('available_balance', (int) $order->total_amount);
+            }
+        });
+
+        return response()->json([
+            'ok' => true,
+            'code' => $order->code,
+            'refundedAmount' => (int) $order->total_amount,
+            'status' => 'cancelled',
         ]);
     }
 }
