@@ -5,8 +5,12 @@ cd /var/www/html
 
 export PORT="${PORT:-10000}"
 
-if [ ! -f .env ] && [ -f .env.example ]; then
-    cp .env.example .env
+if [ ! -f .env ]; then
+    if [ -f .env.example ]; then
+        cp .env.example .env
+    else
+        printf "APP_NAME=MiLonchera\nAPP_ENV=production\nAPP_KEY=\n" > .env
+    fi
 fi
 
 if [ -z "${APP_KEY}" ] && ! grep -q "^APP_KEY=base64:" .env 2>/dev/null; then

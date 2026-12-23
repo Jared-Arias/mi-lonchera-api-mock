@@ -4,6 +4,7 @@
 /.gitignore
 /.env
 /.env.*
+!/.env.example
 /database/*.sqlite
 /database/*.sqlite-journal
 /storage/logs/*.log
