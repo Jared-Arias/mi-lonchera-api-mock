@@ -41,8 +41,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'restrictions' => 'array',
-            'daily_limit' => 'integer',
-            'available_balance' => 'integer',
+            'daily_limit' => 'float',
+            'available_balance' => 'float',
         ];
     }
 }

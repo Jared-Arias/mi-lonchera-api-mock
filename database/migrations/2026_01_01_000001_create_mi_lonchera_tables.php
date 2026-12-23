@@ -17,8 +17,8 @@ return new class extends Migration
             $table->string('parallel')->nullable()->after('course');
             $table->string('shift')->nullable()->after('parallel');
             $table->string('purchase_status')->default('enabled')->after('shift');
-            $table->integer('daily_limit')->default(15000)->after('purchase_status');
-            $table->integer('available_balance')->default(15000)->after('daily_limit');
+            $table->decimal('daily_limit', 10, 2)->default(12.00)->after('purchase_status');
+            $table->decimal('available_balance', 10, 2)->default(18.50)->after('daily_limit');
             $table->json('restrictions')->nullable()->after('available_balance');
             $table->unsignedBigInteger('guardian_id')->nullable()->after('restrictions');
             $table->string('api_token', 80)->unique()->nullable()->after('remember_token');
@@ -27,6 +27,7 @@ return new class extends Migration
         Schema::create('bars', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('name');
+            $table->string('currency_code', 3)->default('USD');
             $table->boolean('is_open')->default(true);
             $table->string('next_pickup_slot_label')->default('Recreo 10:30');
             $table->timestamps();
@@ -38,7 +39,8 @@ return new class extends Migration
             $table->string('category');
             $table->string('name');
             $table->string('subtitle')->nullable();
-            $table->integer('price');
+            $table->decimal('price', 10, 2);
+            $table->string('currency_code', 3)->default('USD');
             $table->string('image_url')->nullable();
             $table->boolean('is_suggested')->default(false);
             $table->boolean('is_featured_combo')->default(false);
@@ -56,7 +58,8 @@ return new class extends Migration
             $table->unsignedBigInteger('student_id')->nullable();
             $table->string('student_name')->default('Estudiante');
             $table->string('status')->default('ready');
-            $table->integer('total_amount')->default(0);
+            $table->decimal('total_amount', 10, 2)->default(0);
+            $table->string('currency_code', 3)->default('USD');
             $table->integer('total_quantity')->default(0);
             $table->string('payment_method')->default('cash');
             $table->string('pickup_slot')->default('asap');
@@ -71,9 +74,9 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
             $table->string('product_id');
             $table->string('product_name');
-            $table->integer('unit_price');
+            $table->decimal('unit_price', 10, 2);
             $table->integer('quantity');
-            $table->integer('subtotal');
+            $table->decimal('subtotal', 10, 2);
             $table->timestamps();
         });
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Currency;
 use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,12 +23,13 @@ class StudentOrderController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $currency = Currency::active($request);
 
         $orders = DB::table('orders')
             ->where('student_id', $user->id)
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn ($order) => $this->serializeOrder($order))
+            ->map(fn ($order) => $this->serializeOrder($order, $currency))
             ->values();
 
         $activeOrder = $orders->first(
@@ -35,6 +37,7 @@ class StudentOrderController extends Controller
         );
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'activeOrder' => $activeOrder,
             'orders' => $orders,
         ]);
@@ -44,6 +47,7 @@ class StudentOrderController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $currency = Currency::active($request);
 
         if ($user->purchase_status === 'paused' || $user->purchase_status === 'suspended') {
             return response()->json([
@@ -67,7 +71,7 @@ class StudentOrderController extends Controller
         $productIds = collect($validated['items'])->pluck('productId')->unique()->values();
         $products = DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id');
 
-        $totalAmount = 0;
+        $totalAmount = 0.0;
         $totalQuantity = 0;
         $lineItems = [];
 
@@ -80,19 +84,20 @@ class StudentOrderController extends Controller
                 ], 422);
             }
             $qty = (int) $entry['quantity'];
-            $subtotal = (int) $product->price * $qty;
-            $totalAmount += $subtotal;
+            $unitPrice = round((float) $product->price, 2);
+            $subtotal = round($unitPrice * $qty, 2);
+            $totalAmount = round($totalAmount + $subtotal, 2);
             $totalQuantity += $qty;
             $lineItems[] = [
                 'product_id' => $product->id,
                 'product_name' => $product->name,
-                'unit_price' => (int) $product->price,
+                'unit_price' => $unitPrice,
                 'quantity' => $qty,
                 'subtotal' => $subtotal,
             ];
         }
 
-        if ($paymentMethod === 'monthly_charge' && $user->available_balance < $totalAmount) {
+        if ($paymentMethod === 'monthly_charge' && (float) $user->available_balance < $totalAmount) {
             return response()->json([
                 'error' => 'Saldo disponible insuficiente para este pedido.',
                 'code' => 'LIMIT_EXCEEDED',
@@ -121,6 +126,7 @@ class StudentOrderController extends Controller
                 'student_name' => $user->name,
                 'status' => 'ready',
                 'total_amount' => $totalAmount,
+                'currency_code' => 'USD',
                 'total_quantity' => $totalQuantity,
                 'payment_method' => $paymentMethod,
                 'pickup_slot' => $pickupSlot,
@@ -141,7 +147,8 @@ class StudentOrderController extends Controller
             }
 
             if ($paymentMethod === 'monthly_charge') {
-                $user->decrement('available_balance', $totalAmount);
+                $user->available_balance = round(max(0, (float) $user->available_balance - $totalAmount), 2);
+                $user->save();
             }
 
             return $id;
@@ -154,16 +161,19 @@ class StudentOrderController extends Controller
             'studentId' => (string) $user->id,
             'studentName' => $user->name,
             'status' => 'ready',
-            'totalAmount' => $totalAmount,
+            'totalAmount' => Currency::convertFromBase($totalAmount, $currency),
+            'currencyCode' => $currency['code'],
         ]);
 
         return response()->json([
-            'order' => $this->serializeOrder($order),
+            'currency' => Currency::meta($currency),
+            'order' => $this->serializeOrder($order, $currency),
         ], 201);
     }
 
     public function show(Request $request, string $code): JsonResponse
     {
+        $currency = Currency::active($request);
         $order = DB::table('orders')->where('code', $code)->first();
 
         if (! $order) {
@@ -171,11 +181,12 @@ class StudentOrderController extends Controller
         }
 
         return response()->json([
-            'order' => $this->serializeOrder($order),
+            'currency' => Currency::meta($currency),
+            'order' => $this->serializeOrder($order, $currency),
         ]);
     }
 
-    private function serializeOrder(object $order): array
+    private function serializeOrder(object $order, array $currency): array
     {
         $items = DB::table('order_items')
             ->where('order_id', $order->id)
@@ -183,9 +194,9 @@ class StudentOrderController extends Controller
             ->map(fn ($item) => [
                 'id' => $item->product_id,
                 'name' => $item->product_name,
-                'price' => (int) $item->unit_price,
+                'price' => Currency::convertFromBase((float) $item->unit_price, $currency),
                 'quantity' => (int) $item->quantity,
-                'subtotal' => (int) $item->subtotal,
+                'subtotal' => Currency::convertFromBase((float) $item->subtotal, $currency),
             ])
             ->values()
             ->all();
@@ -210,7 +221,8 @@ class StudentOrderController extends Controller
             'barName' => $order->bar_name,
             'studentName' => $order->student_name,
             'status' => $order->status,
-            'totalPrice' => (int) $order->total_amount,
+            'totalPrice' => Currency::convertFromBase((float) $order->total_amount, $currency),
+            'currencyCode' => $currency['code'],
             'totalQuantity' => (int) $order->total_quantity,
             'paymentMethod' => $order->payment_method,
             'pickupSlot' => $order->pickup_slot,

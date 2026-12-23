@@ -4,12 +4,15 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\RoleOperationsController;
 use App\Http\Controllers\Api\StudentOrderController;
+use App\Support\Currency;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Public health & info
-Route::get('/health', fn () => response()->json([
+Route::get('/health', fn (Request $request) => response()->json([
     'service' => 'mi-lonchera-api-mock',
     'status' => 'ok',
+    'currency' => Currency::meta(Currency::active($request)),
     'timestamp' => now()->toIso8601String(),
     'demoAccounts' => [
         ['identifier' => 'estudiante', 'password' => '123456', 'role' => 'student'],
@@ -18,6 +21,11 @@ Route::get('/health', fn () => response()->json([
         ['identifier' => 'operador', 'password' => '123456', 'role' => 'operator'],
         ['identifier' => 'admin', 'password' => '123456', 'role' => 'bar_admin'],
     ],
+]));
+
+Route::get('/currencies', fn (Request $request) => response()->json([
+    'active' => Currency::meta(Currency::active($request)),
+    'supported' => Currency::allMeta(),
 ]));
 
 // Public auth & catalog

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Currency;
 use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class RoleOperationsController extends Controller
     {
         /** @var User $guardian */
         $guardian = $request->user();
+        $currency = Currency::active($request);
 
         $childModels = User::where('role', 'student')
             ->when(
@@ -31,9 +33,9 @@ class RoleOperationsController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $children = $childModels->map(function (User $child) use ($orders) {
+        $children = $childModels->map(function (User $child) use ($orders, $currency) {
             $childOrders = $orders->where('student_id', $child->id);
-            $spentToday = (int) $childOrders
+            $spentTodayBase = (float) $childOrders
                 ->where('status', '!=', 'cancelled')
                 ->sum('total_amount');
 
@@ -43,15 +45,15 @@ class RoleOperationsController extends Controller
                 'course' => $child->course,
                 'shift' => $child->shift,
                 'purchaseStatus' => $child->purchase_status,
-                'dailyLimit' => $child->daily_limit,
-                'availableBalance' => $child->available_balance,
-                'spentToday' => $spentToday,
+                'dailyLimit' => Currency::convertFromBase((float) $child->daily_limit, $currency),
+                'availableBalance' => Currency::convertFromBase((float) $child->available_balance, $currency),
+                'spentToday' => Currency::convertFromBase($spentTodayBase, $currency),
                 'ordersCount' => $childOrders->count(),
                 'restrictions' => $child->restrictions ?? [],
             ];
         })->values();
 
-        $recentOrders = $orders->take(20)->map(function ($order) {
+        $recentOrders = $orders->take(20)->map(function ($order) use ($currency) {
             $items = DB::table('order_items')->where('order_id', $order->id)->get();
             $summary = $items->map(fn ($i) => "{$i->quantity}x {$i->product_name}")->implode(' + ');
 
@@ -62,7 +64,7 @@ class RoleOperationsController extends Controller
                 'studentName' => $order->student_name,
                 'barName' => $order->bar_name,
                 'status' => $order->status,
-                'totalPrice' => (int) $order->total_amount,
+                'totalPrice' => Currency::convertFromBase((float) $order->total_amount, $currency),
                 'totalQuantity' => (int) $order->total_quantity,
                 'paymentMethod' => $order->payment_method,
                 'pickupLabel' => $order->pickup_label,
@@ -71,9 +73,10 @@ class RoleOperationsController extends Controller
             ];
         })->values();
 
+        $lowThreshold = (float) ($currency['low_balance_threshold'] ?? 5.0);
         $alerts = [];
         foreach ($children as $child) {
-            if ($child['availableBalance'] < 5000) {
+            if ($child['availableBalance'] < $lowThreshold) {
                 $alerts[] = [
                     'id' => "low-balance-{$child['id']}",
                     'type' => 'low_balance',
@@ -93,10 +96,11 @@ class RoleOperationsController extends Controller
             }
         }
 
-        $familyBalance = $children->sum('availableBalance');
-        $totalSpentToday = $children->sum('spentToday');
+        $familyBalance = round((float) $children->sum('availableBalance'), (int) $currency['decimals']);
+        $totalSpentToday = round((float) $children->sum('spentToday'), (int) $currency['decimals']);
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'familyBalance' => $familyBalance,
             'totalSpentToday' => $totalSpentToday,
             'children' => $children,
@@ -107,6 +111,7 @@ class RoleOperationsController extends Controller
 
     public function topUpChildBalance(Request $request, int $childId): JsonResponse
     {
+        $currency = Currency::active($request);
         $child = User::where('id', $childId)->where('role', 'student')->first();
 
         if (! $child) {
@@ -114,32 +119,38 @@ class RoleOperationsController extends Controller
         }
 
         $validated = $request->validate([
-            'amount' => ['required', 'integer', 'min:1000', 'max:500000'],
+            'amount' => ['required', 'numeric', 'min:'.$currency['min_amount'], 'max:'.$currency['max_amount']],
         ]);
 
-        $child->increment('available_balance', $validated['amount']);
-        $child->refresh();
+        $amountBase = Currency::convertToBase((float) $validated['amount'], $currency);
+        $child->available_balance = round((float) $child->available_balance + $amountBase, 2);
+        $child->save();
+
+        $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
 
         RealtimeBroadcaster::emit('balance', 'topup', [
             'studentId' => (string) $child->id,
             'studentName' => $child->name,
-            'amount' => (int) $validated['amount'],
-            'availableBalance' => $child->available_balance,
+            'amount' => round((float) $validated['amount'], (int) $currency['decimals']),
+            'availableBalance' => $convertedBalance,
+            'currencyCode' => $currency['code'],
         ]);
 
         return response()->json([
             'ok' => true,
-            'amount' => (int) $validated['amount'],
+            'currency' => Currency::meta($currency),
+            'amount' => round((float) $validated['amount'], (int) $currency['decimals']),
             'child' => [
                 'id' => (string) $child->id,
                 'name' => $child->name,
-                'availableBalance' => $child->available_balance,
+                'availableBalance' => $convertedBalance,
             ],
         ]);
     }
 
     public function updateChildControls(Request $request, int $childId): JsonResponse
     {
+        $currency = Currency::active($request);
         $child = User::where('id', $childId)->where('role', 'student')->first();
 
         if (! $child) {
@@ -147,13 +158,13 @@ class RoleOperationsController extends Controller
         }
 
         $validated = $request->validate([
-            'dailyLimit' => ['sometimes', 'integer', 'min:0', 'max:500000'],
+            'dailyLimit' => ['sometimes', 'numeric', 'min:0', 'max:'.$currency['max_amount']],
             'purchaseStatus' => ['sometimes', 'in:enabled,paused,suspended'],
             'restrictions' => ['sometimes', 'array'],
         ]);
 
         if (array_key_exists('dailyLimit', $validated)) {
-            $child->daily_limit = $validated['dailyLimit'];
+            $child->daily_limit = Currency::convertToBase((float) $validated['dailyLimit'], $currency);
         }
         if (array_key_exists('purchaseStatus', $validated)) {
             $child->purchase_status = $validated['purchaseStatus'];
@@ -164,27 +175,32 @@ class RoleOperationsController extends Controller
 
         $child->save();
 
+        $convertedLimit = Currency::convertFromBase((float) $child->daily_limit, $currency);
+        $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
+
         RealtimeBroadcaster::emit('balance', 'controls_updated', [
             'studentId' => (string) $child->id,
             'purchaseStatus' => $child->purchase_status,
-            'dailyLimit' => $child->daily_limit,
+            'dailyLimit' => $convertedLimit,
         ]);
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'child' => [
                 'id' => (string) $child->id,
                 'name' => $child->name,
                 'course' => $child->course,
                 'purchaseStatus' => $child->purchase_status,
-                'dailyLimit' => $child->daily_limit,
-                'availableBalance' => $child->available_balance,
+                'dailyLimit' => $convertedLimit,
+                'availableBalance' => $convertedBalance,
                 'restrictions' => $child->restrictions ?? [],
             ],
         ]);
     }
 
-    public function barQueue(): JsonResponse
+    public function barQueue(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $orders = DB::table('orders')
             ->whereIn('status', ['pending', 'accepted', 'ready'])
             ->orderByDesc('created_at')
@@ -197,7 +213,7 @@ class RoleOperationsController extends Controller
             'totalActive' => $orders->count(),
         ];
 
-        $list = $orders->map(function ($order) {
+        $list = $orders->map(function ($order) use ($currency) {
             $items = DB::table('order_items')->where('order_id', $order->id)->get();
             $summary = $items->map(fn ($i) => "{$i->quantity}x {$i->product_name}")->implode(' + ');
 
@@ -206,13 +222,14 @@ class RoleOperationsController extends Controller
                 'student' => $order->student_name,
                 'slot' => $order->pickup_label,
                 'status' => $order->status,
-                'totalPrice' => (int) $order->total_amount,
+                'totalPrice' => Currency::convertFromBase((float) $order->total_amount, $currency),
                 'itemsSummary' => $summary,
                 'createdAt' => $order->created_at,
             ];
         })->values();
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'counts' => $counts,
             'averagePrepMinutes' => 8,
             'orders' => $list,
@@ -280,11 +297,14 @@ class RoleOperationsController extends Controller
             'status' => 'delivered',
         ]);
 
+        $currency = Currency::active($request);
+
         return response()->json([
             'ok' => true,
+            'currency' => Currency::meta($currency),
             'code' => $order->code,
             'studentName' => $order->student_name,
-            'totalAmount' => (int) $order->total_amount,
+            'totalAmount' => Currency::convertFromBase((float) $order->total_amount, $currency),
             'status' => 'delivered',
         ]);
     }
@@ -317,16 +337,17 @@ class RoleOperationsController extends Controller
         ]);
     }
 
-    public function posOverview(): JsonResponse
+    public function posOverview(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $todayOrders = DB::table('orders')->orderByDesc('created_at')->get();
 
-        $recentTickets = $todayOrders->take(8)->map(function ($order) {
+        $recentTickets = $todayOrders->take(8)->map(function ($order) use ($currency) {
             $itemsCount = (int) $order->total_quantity;
             return [
                 'code' => $order->code,
                 'studentName' => $order->student_name,
-                'totalAmount' => (int) $order->total_amount,
+                'totalAmount' => Currency::convertFromBase((float) $order->total_amount, $currency),
                 'totalQuantity' => $itemsCount,
                 'paymentMethod' => $order->payment_method,
                 'channel' => $order->channel,
@@ -335,18 +356,20 @@ class RoleOperationsController extends Controller
         })->values();
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'cashierName' => 'Ana Gómez',
             'openedAt' => '07:05',
-            'totalSales' => (int) $todayOrders->sum('total_amount'),
+            'totalSales' => Currency::convertFromBase((float) $todayOrders->sum('total_amount'), $currency),
             'ticketsCount' => $todayOrders->count(),
-            'cashSales' => (int) $todayOrders->where('payment_method', 'cash')->sum('total_amount'),
-            'monthlySales' => (int) $todayOrders->where('payment_method', 'monthly_charge')->sum('total_amount'),
+            'cashSales' => Currency::convertFromBase((float) $todayOrders->where('payment_method', 'cash')->sum('total_amount'), $currency),
+            'monthlySales' => Currency::convertFromBase((float) $todayOrders->where('payment_method', 'monthly_charge')->sum('total_amount'), $currency),
             'recentTickets' => $recentTickets,
         ]);
     }
 
     public function posStudents(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $q = strtolower(trim((string) $request->query('q', '')));
 
         $students = User::where('role', 'student')
@@ -364,20 +387,24 @@ class RoleOperationsController extends Controller
                 'name' => $s->name,
                 'course' => $s->course,
                 'purchaseStatus' => $s->purchase_status,
-                'availableBalance' => $s->available_balance,
+                'availableBalance' => Currency::convertFromBase((float) $s->available_balance, $currency),
             ])
             ->values();
 
-        return response()->json(['students' => $students]);
+        return response()->json([
+            'currency' => Currency::meta($currency),
+            'students' => $students,
+        ]);
     }
 
     public function posCreateSale(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $validated = $request->validate([
             'studentId' => ['nullable', 'integer'],
-            'totalAmount' => ['nullable', 'integer', 'min:100'],
+            'totalAmount' => ['nullable', 'numeric', 'min:'.$currency['min_amount']],
             'paymentMethod' => ['nullable', 'in:cash,monthly_charge'],
-            'amountReceived' => ['nullable', 'integer', 'min:0'],
+            'amountReceived' => ['nullable', 'numeric', 'min:0'],
             'items' => ['nullable', 'array'],
             'items.*.productId' => ['required_with:items', 'string'],
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1', 'max:50'],
@@ -397,7 +424,7 @@ class RoleOperationsController extends Controller
         }
 
         $lineItems = [];
-        $totalAmount = 0;
+        $totalAmountBase = 0.0;
         $totalQuantity = 0;
 
         if (! empty($validated['items'])) {
@@ -413,23 +440,24 @@ class RoleOperationsController extends Controller
                     ], 422);
                 }
                 $qty = (int) $entry['quantity'];
-                $subtotal = (int) $product->price * $qty;
-                $totalAmount += $subtotal;
+                $unitPrice = round((float) $product->price, 2);
+                $subtotal = round($unitPrice * $qty, 2);
+                $totalAmountBase = round($totalAmountBase + $subtotal, 2);
                 $totalQuantity += $qty;
                 $lineItems[] = [
                     'product_id' => $product->id,
                     'product_name' => $product->name,
-                    'unit_price' => (int) $product->price,
+                    'unit_price' => $unitPrice,
                     'quantity' => $qty,
                     'subtotal' => $subtotal,
                 ];
             }
         } else {
-            $totalAmount = (int) ($validated['totalAmount'] ?? 0);
+            $totalAmountBase = Currency::convertToBase((float) ($validated['totalAmount'] ?? 0), $currency);
             $totalQuantity = 1;
         }
 
-        if ($totalAmount < 100) {
+        if ($totalAmountBase < 0.01) {
             return response()->json([
                 'error' => 'Agrega al menos un producto o un monto válido.',
             ], 422);
@@ -441,7 +469,7 @@ class RoleOperationsController extends Controller
                     'error' => 'Selecciona un estudiante para cobrar a mensualidad.',
                 ], 422);
             }
-            if ($student->available_balance < $totalAmount) {
+            if ((float) $student->available_balance < $totalAmountBase) {
                 return response()->json([
                     'error' => 'Saldo disponible insuficiente en la cuenta del estudiante.',
                     'code' => 'LIMIT_EXCEEDED',
@@ -450,13 +478,18 @@ class RoleOperationsController extends Controller
         }
 
         $code = 'POS-'.random_int(100000, 999999);
-        $amountReceived = isset($validated['amountReceived']) ? (int) $validated['amountReceived'] : $totalAmount;
-        $changeAmount = $paymentMethod === 'cash' ? max(0, $amountReceived - $totalAmount) : 0;
+        $totalAmountDisplay = Currency::convertFromBase($totalAmountBase, $currency);
+        $amountReceived = isset($validated['amountReceived'])
+            ? round((float) $validated['amountReceived'], (int) $currency['decimals'])
+            : $totalAmountDisplay;
+        $changeAmount = $paymentMethod === 'cash'
+            ? round(max(0, $amountReceived - $totalAmountDisplay), (int) $currency['decimals'])
+            : 0.0;
 
         DB::transaction(function () use (
             $code,
             $student,
-            $totalAmount,
+            $totalAmountBase,
             $totalQuantity,
             $paymentMethod,
             $lineItems
@@ -468,7 +501,8 @@ class RoleOperationsController extends Controller
                 'student_id' => $student?->id,
                 'student_name' => $student?->name ?? 'Venta presencial',
                 'status' => 'delivered',
-                'total_amount' => $totalAmount,
+                'total_amount' => $totalAmountBase,
+                'currency_code' => 'USD',
                 'total_quantity' => $totalQuantity,
                 'payment_method' => $paymentMethod,
                 'pickup_slot' => 'asap',
@@ -489,21 +523,24 @@ class RoleOperationsController extends Controller
             }
 
             if ($paymentMethod === 'monthly_charge' && $student) {
-                $student->decrement('available_balance', $totalAmount);
+                $student->available_balance = round(max(0, (float) $student->available_balance - $totalAmountBase), 2);
+                $student->save();
             }
         });
 
         RealtimeBroadcaster::emit('orders', 'pos_sale', [
             'code' => $code,
             'studentId' => $student ? (string) $student->id : null,
-            'totalAmount' => $totalAmount,
+            'totalAmount' => $totalAmountDisplay,
+            'currencyCode' => $currency['code'],
         ]);
 
         return response()->json([
             'ok' => true,
+            'currency' => Currency::meta($currency),
             'code' => $code,
             'studentName' => $student?->name ?? 'Venta presencial',
-            'totalAmount' => $totalAmount,
+            'totalAmount' => $totalAmountDisplay,
             'totalQuantity' => $totalQuantity,
             'paymentMethod' => $paymentMethod,
             'amountReceived' => $amountReceived,
@@ -511,15 +548,16 @@ class RoleOperationsController extends Controller
             'items' => array_map(fn ($i) => [
                 'productId' => $i['product_id'],
                 'name' => $i['product_name'],
-                'unitPrice' => $i['unit_price'],
+                'unitPrice' => Currency::convertFromBase((float) $i['unit_price'], $currency),
                 'quantity' => $i['quantity'],
-                'subtotal' => $i['subtotal'],
+                'subtotal' => Currency::convertFromBase((float) $i['subtotal'], $currency),
             ], $lineItems),
         ], 201);
     }
 
-    public function adminOverview(): JsonResponse
+    public function adminOverview(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $orders = DB::table('orders')->orderByDesc('created_at')->get();
         $productsCount = DB::table('products')->count();
         $unavailableCount = DB::table('products')->where('is_available', false)->count();
@@ -544,14 +582,14 @@ class RoleOperationsController extends Controller
                 'productId' => $row->productId,
                 'name' => $row->name,
                 'unitsSold' => (int) $row->unitsSold,
-                'revenue' => (int) $row->revenue,
+                'revenue' => Currency::convertFromBase((float) $row->revenue, $currency),
             ])
             ->values();
 
         $recentOrders = $orders->take(10)->map(fn ($order) => [
             'code' => $order->code,
             'studentName' => $order->student_name,
-            'totalPrice' => (int) $order->total_amount,
+            'totalPrice' => Currency::convertFromBase((float) $order->total_amount, $currency),
             'totalQuantity' => (int) $order->total_quantity,
             'status' => $order->status,
             'paymentMethod' => $order->payment_method,
@@ -560,9 +598,10 @@ class RoleOperationsController extends Controller
         ])->values();
 
         return response()->json([
-            'revenueToday' => (int) $validOrders->sum('total_amount'),
-            'cashRevenue' => (int) $validOrders->where('payment_method', 'cash')->sum('total_amount'),
-            'monthlyRevenue' => (int) $validOrders->where('payment_method', 'monthly_charge')->sum('total_amount'),
+            'currency' => Currency::meta($currency),
+            'revenueToday' => Currency::convertFromBase((float) $validOrders->sum('total_amount'), $currency),
+            'cashRevenue' => Currency::convertFromBase((float) $validOrders->where('payment_method', 'cash')->sum('total_amount'), $currency),
+            'monthlyRevenue' => Currency::convertFromBase((float) $validOrders->where('payment_method', 'monthly_charge')->sum('total_amount'), $currency),
             'salesCount' => $orders->count(),
             'appOrdersCount' => $orders->where('channel', 'app')->count(),
             'posOrdersCount' => $orders->where('channel', 'pos')->count(),
@@ -623,15 +662,17 @@ class RoleOperationsController extends Controller
 
     public function adminCreateProduct(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:80'],
             'category' => ['required', 'in:Combos,Bebidas,Frutas,Salados,Dulces'],
-            'price' => ['required', 'integer', 'min:100', 'max:500000'],
+            'price' => ['required', 'numeric', 'min:'.$currency['min_amount'], 'max:'.$currency['max_amount']],
             'subtitle' => ['nullable', 'string', 'max:160'],
             'imageUrl' => ['nullable', 'string', 'max:500'],
         ]);
 
         $id = Str::slug($validated['name']).'-'.Str::lower(Str::random(4));
+        $priceBase = Currency::convertToBase((float) $validated['price'], $currency);
 
         DB::table('products')->insert([
             'id' => $id,
@@ -639,7 +680,8 @@ class RoleOperationsController extends Controller
             'category' => $validated['category'],
             'name' => trim($validated['name']),
             'subtitle' => $validated['subtitle'] ?? null,
-            'price' => $validated['price'],
+            'price' => $priceBase,
+            'currency_code' => 'USD',
             'image_url' => $validated['imageUrl'] ?: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=80',
             'is_suggested' => false,
             'is_featured_combo' => false,
@@ -657,11 +699,13 @@ class RoleOperationsController extends Controller
 
         return response()->json([
             'ok' => true,
+            'currency' => Currency::meta($currency),
             'product' => [
                 'id' => $id,
                 'name' => trim($validated['name']),
                 'category' => $validated['category'],
-                'price' => (int) $validated['price'],
+                'price' => Currency::convertFromBase($priceBase, $currency),
+                'currencyCode' => $currency['code'],
                 'isAvailable' => true,
             ],
         ], 201);
@@ -669,6 +713,7 @@ class RoleOperationsController extends Controller
 
     public function adminUpdateProduct(Request $request, string $productId): JsonResponse
     {
+        $currency = Currency::active($request);
         $product = DB::table('products')->where('id', $productId)->first();
 
         if (! $product) {
@@ -678,7 +723,7 @@ class RoleOperationsController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'min:2', 'max:80'],
             'category' => ['sometimes', 'in:Combos,Bebidas,Frutas,Salados,Dulces'],
-            'price' => ['sometimes', 'integer', 'min:100', 'max:500000'],
+            'price' => ['sometimes', 'numeric', 'min:'.$currency['min_amount'], 'max:'.$currency['max_amount']],
             'isAvailable' => ['sometimes', 'boolean'],
         ]);
 
@@ -690,7 +735,7 @@ class RoleOperationsController extends Controller
             $update['category'] = $validated['category'];
         }
         if (array_key_exists('price', $validated)) {
-            $update['price'] = $validated['price'];
+            $update['price'] = Currency::convertToBase((float) $validated['price'], $currency);
         }
         if (array_key_exists('isAvailable', $validated)) {
             $update['is_available'] = $validated['isAvailable'];
@@ -705,18 +750,21 @@ class RoleOperationsController extends Controller
 
         return response()->json([
             'ok' => true,
+            'currency' => Currency::meta($currency),
             'product' => [
                 'id' => $fresh->id,
                 'name' => $fresh->name,
                 'category' => $fresh->category,
-                'price' => (int) $fresh->price,
+                'price' => Currency::convertFromBase((float) $fresh->price, $currency),
+                'currencyCode' => $currency['code'],
                 'isAvailable' => (bool) $fresh->is_available,
             ],
         ]);
     }
 
-    public function adminRefundOrder(string $code): JsonResponse
+    public function adminRefundOrder(Request $request, string $code): JsonResponse
     {
+        $currency = Currency::active($request);
         $order = DB::table('orders')->where('code', $code)->first();
 
         if (! $order) {
@@ -734,21 +782,28 @@ class RoleOperationsController extends Controller
             ]);
 
             if ($order->payment_method === 'monthly_charge' && $order->student_id) {
-                User::where('id', $order->student_id)
-                    ->increment('available_balance', (int) $order->total_amount);
+                $student = User::find($order->student_id);
+                if ($student) {
+                    $student->available_balance = round((float) $student->available_balance + (float) $order->total_amount, 2);
+                    $student->save();
+                }
             }
         });
+
+        $refundedDisplay = Currency::convertFromBase((float) $order->total_amount, $currency);
 
         RealtimeBroadcaster::emit('orders', 'refunded', [
             'code' => $order->code,
             'studentId' => (string) $order->student_id,
-            'refundedAmount' => (int) $order->total_amount,
+            'refundedAmount' => $refundedDisplay,
+            'currencyCode' => $currency['code'],
         ]);
 
         return response()->json([
             'ok' => true,
+            'currency' => Currency::meta($currency),
             'code' => $order->code,
-            'refundedAmount' => (int) $order->total_amount,
+            'refundedAmount' => $refundedDisplay,
             'status' => 'cancelled',
         ]);
     }

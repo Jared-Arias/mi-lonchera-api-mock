@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,7 @@ class CatalogController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $category = $request->query('category');
         $search = trim((string) $request->query('q', ''));
         $includeUnavailable = $request->boolean('include_unavailable', false);
@@ -32,17 +34,22 @@ class CatalogController extends Controller
 
         $rows = $query->get();
 
-        $items = $rows->map(fn ($row) => $this->formatProduct($row))->values();
+        $items = $rows->map(fn ($row) => $this->formatProduct($row, $currency))->values();
         $featured = $rows->firstWhere('is_featured_combo', 1);
+        $featuredPrice = $featured
+            ? Currency::convertFromBase((float) $featured->price, $currency)
+            : 0.0;
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'categories' => ['Todos', 'Combos', 'Bebidas', 'Frutas', 'Salados', 'Dulces'],
             'featuredCombo' => $featured ? [
                 'id' => $featured->id,
                 'title' => $featured->name,
                 'subtitle' => $featured->subtitle ?? '',
-                'price' => (int) $featured->price,
-                'priceFormatted' => $this->formatMoney((int) $featured->price),
+                'price' => $featuredPrice,
+                'priceFormatted' => Currency::format($featuredPrice, $currency),
+                'currencyCode' => $currency['code'],
                 'imageUrl' => $featured->image_url,
             ] : null,
             'items' => $items,
@@ -50,16 +57,19 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function bars(): JsonResponse
+    public function bars(Request $request): JsonResponse
     {
+        $currency = Currency::active($request);
         $bars = DB::table('bars')->get()->map(fn ($bar) => [
             'id' => $bar->id,
             'name' => $bar->name,
+            'currencyCode' => $bar->currency_code ?? $currency['code'],
             'isOpen' => (bool) $bar->is_open,
             'nextPickupSlotLabel' => $bar->next_pickup_slot_label,
         ]);
 
         return response()->json([
+            'currency' => Currency::meta($currency),
             'bars' => $bars,
             'pickupSlots' => [
                 ['id' => 'asap', 'label' => 'Lo antes posible'],
@@ -73,16 +83,19 @@ class CatalogController extends Controller
         ]);
     }
 
-    private function formatProduct(object $row): array
+    private function formatProduct(object $row, array $currency): array
     {
+        $price = Currency::convertFromBase((float) $row->price, $currency);
+
         return [
             'id' => $row->id,
             'barId' => $row->bar_id,
             'category' => $row->category,
             'name' => $row->name,
             'subtitle' => $row->subtitle,
-            'price' => (int) $row->price,
-            'priceFormatted' => $this->formatMoney((int) $row->price),
+            'price' => $price,
+            'priceFormatted' => Currency::format($price, $currency),
+            'currencyCode' => $currency['code'],
             'imageUrl' => $row->image_url,
             'isSuggested' => (bool) $row->is_suggested,
             'isFeaturedCombo' => (bool) $row->is_featured_combo,
@@ -90,10 +103,5 @@ class CatalogController extends Controller
             'tags' => json_decode($row->tags ?? '[]', true) ?: [],
             'preparationMinutes' => (int) $row->preparation_minutes,
         ];
-    }
-
-    private function formatMoney(int $amount): string
-    {
-        return '$'.number_format($amount, 0, ',', '.');
     }
 }

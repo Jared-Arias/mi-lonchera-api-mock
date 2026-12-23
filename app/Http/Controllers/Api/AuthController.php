@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -58,9 +59,12 @@ class AuthController extends Controller
             $user->save();
         }
 
+        $currency = Currency::active($request);
+
         return response()->json([
             'token' => $user->api_token,
-            'user' => $this->serializeUser($user),
+            'currency' => Currency::meta($currency),
+            'user' => $this->serializeUser($user, $currency),
         ]);
     }
 
@@ -68,9 +72,11 @@ class AuthController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $currency = Currency::active($request);
 
         return response()->json([
-            'user' => $this->serializeUser($user),
+            'currency' => Currency::meta($currency),
+            'user' => $this->serializeUser($user, $currency),
         ]);
     }
 
@@ -82,7 +88,7 @@ class AuthController extends Controller
         ]);
     }
 
-    private function serializeUser(User $user): array
+    private function serializeUser(User $user, array $currency): array
     {
         return [
             'id' => (string) $user->id,
@@ -96,8 +102,8 @@ class AuthController extends Controller
             'parallel' => $user->parallel,
             'shift' => $user->shift,
             'purchaseStatus' => $user->purchase_status,
-            'dailyLimit' => $user->daily_limit,
-            'availableBalance' => $user->available_balance,
+            'dailyLimit' => Currency::convertFromBase((float) $user->daily_limit, $currency),
+            'availableBalance' => Currency::convertFromBase((float) $user->available_balance, $currency),
             'restrictions' => $user->restrictions ?? [],
         ];
     }
