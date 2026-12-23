@@ -200,13 +200,29 @@ class RoleOperationsController extends Controller
 
     public function posOverview(): JsonResponse
     {
-        $todayOrders = DB::table('orders')->get();
+        $todayOrders = DB::table('orders')->orderByDesc('created_at')->get();
+
+        $recentTickets = $todayOrders->take(8)->map(function ($order) {
+            $itemsCount = (int) $order->total_quantity;
+            return [
+                'code' => $order->code,
+                'studentName' => $order->student_name,
+                'totalAmount' => (int) $order->total_amount,
+                'totalQuantity' => $itemsCount,
+                'paymentMethod' => $order->payment_method,
+                'channel' => $order->channel,
+                'createdAt' => $order->created_at,
+            ];
+        })->values();
 
         return response()->json([
             'cashierName' => 'Ana Gómez',
             'openedAt' => '07:05',
             'totalSales' => (int) $todayOrders->sum('total_amount'),
             'ticketsCount' => $todayOrders->count(),
+            'cashSales' => (int) $todayOrders->where('payment_method', 'cash')->sum('total_amount'),
+            'monthlySales' => (int) $todayOrders->where('payment_method', 'monthly_charge')->sum('total_amount'),
+            'recentTickets' => $recentTickets,
         ]);
     }
 
@@ -240,38 +256,140 @@ class RoleOperationsController extends Controller
     {
         $validated = $request->validate([
             'studentId' => ['nullable', 'integer'],
-            'totalAmount' => ['required', 'integer', 'min:100'],
+            'totalAmount' => ['nullable', 'integer', 'min:100'],
             'paymentMethod' => ['nullable', 'in:cash,monthly_charge'],
+            'amountReceived' => ['nullable', 'integer', 'min:0'],
+            'items' => ['nullable', 'array'],
+            'items.*.productId' => ['required_with:items', 'string'],
+            'items.*.quantity' => ['required_with:items', 'integer', 'min:1', 'max:50'],
         ]);
 
         $student = isset($validated['studentId'])
             ? User::find($validated['studentId'])
             : null;
 
-        $code = 'POS-'.random_int(100000, 999999);
+        $paymentMethod = $validated['paymentMethod'] ?? 'cash';
 
-        DB::table('orders')->insert([
-            'code' => $code,
-            'bar_id' => 'bar-central',
-            'bar_name' => 'Bar central',
-            'student_id' => $student?->id,
-            'student_name' => $student?->name ?? 'Venta presencial',
-            'status' => 'delivered',
-            'total_amount' => $validated['totalAmount'],
-            'total_quantity' => 1,
-            'payment_method' => $validated['paymentMethod'] ?? 'cash',
-            'pickup_slot' => 'asap',
-            'pickup_label' => 'Mostrador',
-            'qr_token' => 'POS-'.Str::upper(Str::random(10)),
-            'channel' => 'pos',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        if ($student && $student->purchase_status !== 'enabled' && $paymentMethod === 'monthly_charge') {
+            return response()->json([
+                'error' => 'Las compras de este estudiante están pausadas por su tutor.',
+                'code' => 'PURCHASES_PAUSED',
+            ], 422);
+        }
+
+        $lineItems = [];
+        $totalAmount = 0;
+        $totalQuantity = 0;
+
+        if (! empty($validated['items'])) {
+            $productIds = collect($validated['items'])->pluck('productId')->unique()->values();
+            $products = DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id');
+
+            foreach ($validated['items'] as $entry) {
+                $product = $products->get($entry['productId']);
+                if (! $product) {
+                    return response()->json([
+                        'error' => 'Uno de los productos seleccionados no existe.',
+                        'code' => 'PRODUCT_UNAVAILABLE',
+                    ], 422);
+                }
+                $qty = (int) $entry['quantity'];
+                $subtotal = (int) $product->price * $qty;
+                $totalAmount += $subtotal;
+                $totalQuantity += $qty;
+                $lineItems[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'unit_price' => (int) $product->price,
+                    'quantity' => $qty,
+                    'subtotal' => $subtotal,
+                ];
+            }
+        } else {
+            $totalAmount = (int) ($validated['totalAmount'] ?? 0);
+            $totalQuantity = 1;
+        }
+
+        if ($totalAmount < 100) {
+            return response()->json([
+                'error' => 'Agrega al menos un producto o un monto válido.',
+            ], 422);
+        }
+
+        if ($paymentMethod === 'monthly_charge') {
+            if (! $student) {
+                return response()->json([
+                    'error' => 'Selecciona un estudiante para cobrar a mensualidad.',
+                ], 422);
+            }
+            if ($student->available_balance < $totalAmount) {
+                return response()->json([
+                    'error' => 'Saldo disponible insuficiente en la cuenta del estudiante.',
+                    'code' => 'LIMIT_EXCEEDED',
+                ], 422);
+            }
+        }
+
+        $code = 'POS-'.random_int(100000, 999999);
+        $amountReceived = isset($validated['amountReceived']) ? (int) $validated['amountReceived'] : $totalAmount;
+        $changeAmount = $paymentMethod === 'cash' ? max(0, $amountReceived - $totalAmount) : 0;
+
+        DB::transaction(function () use (
+            $code,
+            $student,
+            $totalAmount,
+            $totalQuantity,
+            $paymentMethod,
+            $lineItems
+        ) {
+            $orderId = DB::table('orders')->insertGetId([
+                'code' => $code,
+                'bar_id' => 'bar-central',
+                'bar_name' => 'Bar central',
+                'student_id' => $student?->id,
+                'student_name' => $student?->name ?? 'Venta presencial',
+                'status' => 'delivered',
+                'total_amount' => $totalAmount,
+                'total_quantity' => $totalQuantity,
+                'payment_method' => $paymentMethod,
+                'pickup_slot' => 'asap',
+                'pickup_label' => 'Mostrador',
+                'qr_token' => 'POS-'.Str::upper(Str::random(10)),
+                'channel' => 'pos',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            foreach ($lineItems as $line) {
+                DB::table('order_items')->insert([
+                    ...$line,
+                    'order_id' => $orderId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            if ($paymentMethod === 'monthly_charge' && $student) {
+                $student->decrement('available_balance', $totalAmount);
+            }
+        });
 
         return response()->json([
             'ok' => true,
             'code' => $code,
-            'totalAmount' => $validated['totalAmount'],
+            'studentName' => $student?->name ?? 'Venta presencial',
+            'totalAmount' => $totalAmount,
+            'totalQuantity' => $totalQuantity,
+            'paymentMethod' => $paymentMethod,
+            'amountReceived' => $amountReceived,
+            'changeAmount' => $changeAmount,
+            'items' => array_map(fn ($i) => [
+                'productId' => $i['product_id'],
+                'name' => $i['product_name'],
+                'unitPrice' => $i['unit_price'],
+                'quantity' => $i['quantity'],
+                'subtotal' => $i['subtotal'],
+            ], $lineItems),
         ], 201);
     }
 
