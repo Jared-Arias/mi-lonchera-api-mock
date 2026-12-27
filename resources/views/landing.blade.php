@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=7" />
+    <link rel="stylesheet" href="/landing/styles.css?v=8" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
