@@ -73,7 +73,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=13" />
+    <link rel="stylesheet" href="/landing/styles.css?v=14" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -588,12 +588,44 @@
               </div>
 
               <div class="field">
-                <label for="contactRole">Tu rol</label>
-                <select id="contactRole" name="contactRole" required>
-                  <option value="concesionario">Concesionario de bar</option>
-                  <option value="colegio">Rectorado / Colegio</option>
-                  <option value="padre">Padre / Comité</option>
-                </select>
+                <label id="contactRoleLabel" for="contactRoleTrigger">Tu rol</label>
+                <div class="custom-select" id="roleSelect" data-value="concesionario">
+                  <input type="hidden" id="contactRole" name="contactRole" value="concesionario" />
+                  <button
+                    type="button"
+                    class="custom-select-trigger"
+                    id="contactRoleTrigger"
+                    role="combobox"
+                    aria-labelledby="contactRoleLabel"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="contactRoleListbox"
+                  >
+                    <span class="custom-select-value" id="contactRoleValue">Concesionario de bar</span>
+                    <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                  <ul
+                    class="custom-select-menu"
+                    id="contactRoleListbox"
+                    role="listbox"
+                    aria-labelledby="contactRoleLabel"
+                  >
+                    <li role="option" class="custom-select-option is-selected" aria-selected="true" data-value="concesionario" tabindex="-1">
+                      <span>Concesionario de bar</span>
+                      <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+                    </li>
+                    <li role="option" class="custom-select-option" aria-selected="false" data-value="colegio" tabindex="-1">
+                      <span>Rectorado / Colegio</span>
+                      <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+                    </li>
+                    <li role="option" class="custom-select-option" aria-selected="false" data-value="padre" tabindex="-1">
+                      <span>Padre / Comité</span>
+                      <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
 
@@ -663,6 +695,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=12"></script>
+    <script src="/landing/script.js?v=14"></script>
   </body>
 </html>

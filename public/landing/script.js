@@ -499,6 +499,73 @@
     document.getElementById("stepsWrap")?.classList.add("is-drawn");
   }
 
+  /* ---------- Custom Accessible Role Dropdown ---------- */
+  const roleSelect = document.getElementById("roleSelect");
+  const roleTrigger = document.getElementById("contactRoleTrigger");
+  const roleValueLabel = document.getElementById("contactRoleValue");
+  const roleHiddenInput = document.getElementById("contactRole");
+  const roleOptions = Array.from(
+    roleSelect?.querySelectorAll(".custom-select-option") ?? []
+  );
+
+  const closeRoleSelect = () => {
+    roleSelect?.classList.remove("is-open");
+    roleTrigger?.setAttribute("aria-expanded", "false");
+  };
+
+  const selectRoleOption = (opt) => {
+    const val = opt.getAttribute("data-value") || "concesionario";
+    const text = opt.querySelector("span")?.textContent || val;
+    if (roleHiddenInput instanceof HTMLInputElement) {
+      roleHiddenInput.value = val;
+    }
+    if (roleValueLabel) roleValueLabel.textContent = text;
+    roleOptions.forEach((o) => {
+      const active = o === opt;
+      o.classList.toggle("is-selected", active);
+      o.setAttribute("aria-selected", String(active));
+    });
+    closeRoleSelect();
+  };
+
+  if (roleSelect && roleTrigger && roleOptions.length) {
+    roleTrigger.addEventListener("click", () => {
+      const open = roleSelect.classList.toggle("is-open");
+      roleTrigger.setAttribute("aria-expanded", String(open));
+    });
+
+    roleOptions.forEach((opt) => {
+      opt.addEventListener("click", () => selectRoleOption(opt));
+      opt.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectRoleOption(opt);
+          roleTrigger.focus();
+        } else if (event.key === "Escape") {
+          closeRoleSelect();
+          roleTrigger.focus();
+        }
+      });
+    });
+
+    document.addEventListener("click", (event) => {
+      if (
+        roleSelect.classList.contains("is-open") &&
+        event.target instanceof Node &&
+        !roleSelect.contains(event.target)
+      ) {
+        closeRoleSelect();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && roleSelect.classList.contains("is-open")) {
+        closeRoleSelect();
+        roleTrigger.focus();
+      }
+    });
+  }
+
   /* ---------- Pilot Request Form ---------- */
   const pilotForm = document.getElementById("pilotForm");
   const formError = document.getElementById("formError");
