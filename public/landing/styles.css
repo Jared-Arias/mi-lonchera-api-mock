@@ -1057,44 +1057,55 @@ html[data-theme="light"] .portal-right p {
   z-index: 1;
 }
 
-/* ---------- Bento Grid ---------- */
+/* ---------- Editorial Borderless Feature Showcases (Zero Card Clutter) ---------- */
 .bento-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 22px;
+  column-gap: clamp(32px, 5vw, 64px);
+  row-gap: 0;
 }
 
 .bento-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: clamp(22px, 2.8vw, 34px);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: clamp(36px, 5vw, 58px) 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  box-shadow: var(--shadow-card);
-  transition:
-    border-color 260ms ease,
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 320ms ease;
+  box-shadow: none;
+  transition: border-color 260ms ease;
+}
+
+.bento-card.spotlight-card::before {
+  display: none;
 }
 
 .bento-card:hover {
-  border-color: rgba(120, 189, 78, 0.34);
-  transform: translateY(-4px);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+  border-color: var(--border-strong);
+  transform: none;
+  box-shadow: none;
 }
 
 html[data-theme="light"] .bento-card:hover {
-  box-shadow: 0 20px 44px rgba(6, 44, 37, 0.11);
+  box-shadow: none;
 }
 
 .bento-wide {
   grid-column: span 2;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 1fr 1.05fr;
   align-items: center;
-  gap: clamp(24px, 3.6vw, 44px);
+  gap: clamp(28px, 4.8vw, 64px);
+}
+
+.bento-wide:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.bento-card:last-child {
+  border-bottom: 1px solid var(--border);
 }
 
 .bento-reverse .bento-media {
@@ -1357,13 +1368,18 @@ html[data-theme="light"] .role-visual {
 .role-panel {
   display: grid;
   grid-template-columns: 0.95fr 1.05fr;
-  gap: clamp(24px, 3.6vw, 44px);
+  gap: clamp(28px, 4.5vw, 56px);
   align-items: center;
-  padding: clamp(22px, 3vw, 36px);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
+  padding: 20px 0 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.role-panel.spotlight-card::before {
+  display: none;
 }
 
 .role-visual {
@@ -2139,10 +2155,10 @@ html[data-theme="light"] .btn-outline-glass:hover {
   .metrics-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 0;
-    border-radius: var(--radius-xl);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    overflow: hidden;
+    border-radius: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
   }
   .metric-item,
   .metric-item:first-child {
