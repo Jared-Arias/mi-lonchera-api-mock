@@ -73,7 +73,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=11" />
+    <link rel="stylesheet" href="/landing/styles.css?v=12" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -656,11 +656,13 @@
         <div class="footer-links">
           <a href="#funciones">Funciones</a>
           <a href="#roles">Roles</a>
+          <a href="/privacidad">Privacidad</a>
+          <a href="/terminos">Términos</a>
           <a href="#demo">Contacto</a>
         </div>
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=11"></script>
+    <script src="/landing/script.js?v=12"></script>
   </body>
 </html>
