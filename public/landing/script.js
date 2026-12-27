@@ -58,6 +58,7 @@
       if (isTransitioning || inScene2) return;
       isTransitioning = true;
       clearTimers();
+      portalHero.classList.remove("is-reversing");
 
       // Phase 1: Straighten lunchbox & ignite luminous doorway frame
       portalHero.classList.add("phase-ignite");
@@ -90,21 +91,32 @@
       isTransitioning = true;
       clearTimers();
 
+      // Mirror Phase 3 -> 2: Cleanly dissolve Scene 2 without forward stagger delays
+      portalHero.classList.add("is-reversing");
       portalHero.classList.remove("phase-scene2");
       portalScene2?.setAttribute("aria-hidden", "true");
 
+      // Mirror Phase 2 -> 1: Contract glowing doorway back around lunchbox & reveal lunchbox inside
       timers.push(
         window.setTimeout(() => {
           portalHero.classList.remove("phase-expand");
-        }, 160)
+        }, 220)
       );
 
+      // Mirror Phase 1 -> 0: Softly extinguish doorway glow once fully contracted
       timers.push(
         window.setTimeout(() => {
           portalHero.classList.remove("phase-ignite");
+        }, 820)
+      );
+
+      // Unlock float & mouse tilt gently after doorway fades out
+      timers.push(
+        window.setTimeout(() => {
+          portalHero.classList.remove("is-reversing");
           inScene2 = false;
           isTransitioning = false;
-        }, 620)
+        }, 1150)
       );
     };
 

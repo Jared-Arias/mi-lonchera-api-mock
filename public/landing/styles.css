@@ -587,6 +587,34 @@ html[data-theme="dark"] .portal-hero.phase-expand .portal-doorway {
   opacity: 0;
 }
 
+/* Silky Mirror-Image Reverse Choreography (.is-reversing) */
+.portal-hero.is-reversing .portal-scene-2 {
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-hero.is-reversing .scene2-top-left,
+.portal-hero.is-reversing .scene2-mid-right,
+.portal-hero.is-reversing .scene2-bottom-row,
+.portal-hero.is-reversing .scene2-lonchera {
+  transition-delay: 0ms;
+  transition-duration: 240ms;
+}
+
+.portal-hero.is-reversing .portal-doorway {
+  transition:
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 380ms ease 180ms,
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-hero.is-reversing .lunchbox-img {
+  transition: opacity 360ms ease 240ms;
+}
+
+.portal-hero.is-reversing .portal-backdrop {
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Phase 3: Scene 2 Editorial Reveal (matches video frames 00:07.5 -> 00:09.0) */
 .portal-scene-2 {
   position: absolute;
