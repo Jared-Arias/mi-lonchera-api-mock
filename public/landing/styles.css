@@ -1622,6 +1622,10 @@ html[data-theme="dark"] .field select option {
   outline: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .form-error {
   margin: 0;
   padding: 10px 12px;
