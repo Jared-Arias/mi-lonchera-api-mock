@@ -33,7 +33,7 @@
           <a href="#funciones" class="is-active">Funciones</a>
           <a href="#roles">Roles</a>
           <a href="#como-funciona">Cómo funciona</a>
-          <a href="#piloto">Piloto</a>
+          <a href="#demo">Demo</a>
         </div>
 
         <div class="nav-right">
@@ -72,7 +72,7 @@
             <span class="nav-theme-label">Tema</span>
           </button>
 
-          <a class="btn btn-white btn-nav" href="#piloto">Solicitar piloto</a>
+          <a class="btn btn-white btn-nav" href="#demo">Solicitar demo</a>
 
           <button
             type="button"
@@ -140,7 +140,7 @@
               </h1>
               <div class="portal-ctas">
                 <button type="button" class="btn btn-white" id="heroEnterBtn">Ver funciones</button>
-                <a class="btn btn-outline-glass" href="#piloto">Solicitar piloto</a>
+                <a class="btn btn-outline-glass" href="#demo">Solicitar demo</a>
               </div>
             </div>
 
@@ -192,7 +192,7 @@
                     mostrador en menos de 5 segundos con QR.
                   </p>
                   <div class="scene2-actions">
-                    <a class="btn btn-primary" href="#piloto">Solicitar piloto gratis</a>
+                    <a class="btn btn-primary" href="#demo">Solicitar demo gratis</a>
                     <a class="btn btn-secondary-subtle" href="#funciones">Explorar funciones</a>
                   </div>
                 </div>
@@ -467,14 +467,14 @@
         </div>
       </section>
 
-      <!-- PILOT CTA & INTERACTIVE FORM -->
-      <section class="section section-cta" id="piloto">
+      <!-- DEMO CTA & INTERACTIVE FORM -->
+      <section class="section section-cta" id="demo">
         <div class="container cta-grid">
           <div class="cta-copy reveal">
-            <span class="eyebrow">Piloto para colegios y bares</span>
+            <span class="eyebrow">Demo para colegios y bares</span>
             <h2>Lleva Mi Lonchera a tu colegio este año lectivo.</h2>
             <p>
-              Arranca con un piloto guiado sin costos de instalación. Te
+              Arranca con una demo guiada sin costos de instalación. Te
               acompañamos en la carga del menú, capacitación al equipo del bar y
               lanzamiento con las familias.
             </p>
@@ -501,7 +501,7 @@
           </div>
 
           <form class="pilot-form spotlight-card reveal" data-delay="120" id="pilotForm" novalidate>
-            <h3>Solicitar demo o piloto</h3>
+            <h3>Solicitar demo</h3>
             <p class="form-sub">Déjanos tus datos y coordinamos una demostración en vivo.</p>
 
             <div class="field">
@@ -598,7 +598,7 @@
         <div class="footer-links">
           <a href="#funciones">Funciones</a>
           <a href="#roles">Roles</a>
-          <a href="#piloto">Contacto</a>
+          <a href="#demo">Contacto</a>
         </div>
       </div>
     </footer>
