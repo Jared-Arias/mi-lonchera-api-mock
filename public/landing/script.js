@@ -201,14 +201,75 @@
     });
   }
 
-  /* ---------- Interactive 5-Role Switcher ---------- */
+  /* ---------- Scroll Progress Bar & Active Nav Highlight ---------- */
+  const scrollProgress = document.getElementById("scrollProgress");
+  if (scrollProgress) {
+    let ticking = false;
+    const updateProgress = () => {
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      scrollProgress.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      ticking = false;
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateProgress);
+        }
+      },
+      { passive: true }
+    );
+    updateProgress();
+  }
+
+  const navAnchors = Array.from(document.querySelectorAll(".nav-pill a[href^='#']"));
+  if (navAnchors.length && "IntersectionObserver" in window) {
+    const sections = navAnchors
+      .map((a) => document.querySelector(a.getAttribute("href") || ""))
+      .filter(Boolean);
+
+    const navObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const id = `#${entry.target.id}`;
+          navAnchors.forEach((a) => {
+            a.classList.toggle("is-active", a.getAttribute("href") === id);
+          });
+        });
+      },
+      { rootMargin: "-38% 0px -48% 0px", threshold: 0.01 }
+    );
+    sections.forEach((sec) => navObserver.observe(sec));
+  }
+
+  /* ---------- Pointer-Tracking Spotlight Sheen ---------- */
+  if (!prefersReducedMotion) {
+    document.querySelectorAll(".spotlight-card").forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        if (event.pointerType !== "mouse") return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${(event.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty("--my", `${(event.clientY - rect.top).toFixed(1)}px`);
+      });
+    });
+  }
+
+  /* ---------- Interactive 5-Role Switcher (Sliding Pill + Crossfade) ---------- */
   const ROLES = {
     student: {
       tag: "Experiencia Estudiante",
       tagClass: "tag-leaf",
       title: "Pide tu recreo en segundos y retira sin hacer fila",
       desc: "Explora combos del día, guarda tus comidas favoritas, filtra según tu saldo disponible y muestra tu pase QR animado en el mostrador.",
-      image: "/landing/assets/feature-menu.jpg",
+      image: "/landing/assets/showcase-menu.jpg",
+      kpis: [
+        { value: "< 5 seg", label: "Retiro con QR" },
+        { value: "1 toque", label: "Repetir pedido" },
+      ],
       bullets: [
         "Menú visual con sugeridos, favoritos y combos del día",
         "Línea de tiempo en vivo hasta que el pedido esté listo",
@@ -220,7 +281,11 @@
       tagClass: "tag-emerald",
       title: "Tranquilidad total sobre lo que comen y gastan tus hijos",
       desc: "Administra la billetera escolar desde tu teléfono, define topes diarios, horarios permitidos y haz pre-órdenes para hijos pequeños sin celular.",
-      image: "/landing/assets/feature-control.jpg",
+      image: "/landing/assets/showcase-guardian.jpg",
+      kpis: [
+        { value: "100%", label: "Control de alergias" },
+        { value: "En vivo", label: "Alertas de saldo" },
+      ],
       bullets: [
         "Gráfico interactivo de consumos y resumen nutricional por categoría",
         "Bloqueo de alergias y alimentos restringidos en el bar",
@@ -232,7 +297,11 @@
       tagClass: "tag-leaf",
       title: "Cobra en segundos a consumidor final o a la cuenta del alumno",
       desc: "Diseñado para horas pico de recreo: catálogo táctil, selector buscable de estudiantes, escaneo de carnet QR, vuelto automático y cierre diario.",
-      image: "/landing/assets/feature-pos.jpg",
+      image: "/landing/assets/showcase-pos.jpg",
+      kpis: [
+        { value: "2 toques", label: "Cobro en mostrador" },
+        { value: "USD+", label: "Arqueo exportable" },
+      ],
       bullets: [
         "Escáner de carnet QR escolar para cobrar sin buscar nombres",
         "Gráfico financiero interactivo, margen estimado y arqueo exportable",
@@ -244,7 +313,11 @@
       tagClass: "tag-honey",
       title: "Cola de pedidos en tiempo real y entrega en 1 toque",
       desc: "Recibe pedidos al instante por WebSockets, actualiza el estado de preparación, controla stock de agotados y entrega escaneando el QR.",
-      image: "/landing/assets/feature-qr.jpg",
+      image: "/landing/assets/showcase-qr.jpg",
+      kpis: [
+        { value: "WebSockets", label: "Cola en tiempo real" },
+        { value: "1 toque", label: "Validación QR" },
+      ],
       bullets: [
         "Bandeja en vivo separada por Pendientes, En preparación y Listos",
         "Escáner QR con linterna y lista rápida de entrega en mostrador",
@@ -256,7 +329,11 @@
       tagClass: "tag-emerald",
       title: "Control total de catálogo, ingresos y operación diaria",
       desc: "Supervisa ventas en efectivo y mensualidad, abre o cierra el bar, edita precios en multimoneda y exporta el reporte diario al instante.",
-      image: "/landing/assets/feature-favorites.jpg",
+      image: "/landing/assets/showcase-admin.jpg",
+      kpis: [
+        { value: "360°", label: "Finanzas y margen" },
+        { value: "1 clic", label: "Reporte diario" },
+      ],
       bullets: [
         "KPIs de facturación, top productos más vendidos y anulaciones",
         "Edición rápida de catálogo, precios e inventario en dólares",
@@ -265,13 +342,35 @@
     },
   };
 
+  const rolesSwitcher = document.getElementById("rolesSwitcher");
+  const rolesIndicator = document.getElementById("rolesIndicator");
+  const rolePanel = document.getElementById("rolePanel");
   const roleTabs = document.querySelectorAll(".role-tab");
   const roleImage = document.getElementById("roleImage");
   const roleTag = document.getElementById("roleTag");
   const roleTitle = document.getElementById("roleTitle");
   const roleDesc = document.getElementById("roleDesc");
+  const roleKpis = document.getElementById("roleKpis");
   const roleBullets = document.getElementById("roleBullets");
 
+  const moveRoleIndicator = (activeTab) => {
+    if (!rolesSwitcher || !rolesIndicator || !activeTab) return;
+    const swRect = rolesSwitcher.getBoundingClientRect();
+    const tabRect = activeTab.getBoundingClientRect();
+    rolesIndicator.style.width = `${tabRect.width}px`;
+    rolesIndicator.style.transform = `translate3d(${tabRect.left - swRect.left - 5}px, 0, 0)`;
+  };
+
+  const initialActiveTab = rolesSwitcher?.querySelector(".role-tab.is-active");
+  if (initialActiveTab) {
+    window.requestAnimationFrame(() => moveRoleIndicator(initialActiveTab));
+    window.addEventListener("resize", () => {
+      const current = rolesSwitcher?.querySelector(".role-tab.is-active");
+      if (current) moveRoleIndicator(current);
+    });
+  }
+
+  let roleSwitchTimer = null;
   roleTabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const key = tab.getAttribute("data-role");
@@ -284,47 +383,103 @@
       });
       tab.classList.add("is-active");
       tab.setAttribute("aria-selected", "true");
+      moveRoleIndicator(tab);
 
-      if (roleTag) {
-        roleTag.textContent = data.tag;
-        roleTag.className = `bento-tag ${data.tagClass}`;
-      }
-      if (roleTitle) roleTitle.textContent = data.title;
-      if (roleDesc) roleDesc.textContent = data.desc;
-      if (roleImage) {
-        roleImage.style.opacity = "0.25";
-        window.setTimeout(() => {
+      if (roleSwitchTimer) window.clearTimeout(roleSwitchTimer);
+      rolePanel?.classList.add("is-switching");
+
+      roleSwitchTimer = window.setTimeout(() => {
+        if (roleTag) {
+          roleTag.textContent = data.tag;
+          roleTag.className = `bento-tag ${data.tagClass}`;
+        }
+        if (roleTitle) roleTitle.textContent = data.title;
+        if (roleDesc) roleDesc.textContent = data.desc;
+        if (roleKpis && data.kpis) {
+          roleKpis.innerHTML = data.kpis
+            .map(
+              (kpi) =>
+                `<div class="role-kpi"><strong>${kpi.value}</strong><span>${kpi.label}</span></div>`
+            )
+            .join("");
+        }
+        if (roleImage) {
           roleImage.setAttribute("src", data.image);
           roleImage.setAttribute("alt", data.title);
-          roleImage.style.opacity = "1";
-        }, 120);
-      }
-      if (roleBullets) {
-        roleBullets.innerHTML = data.bullets
-          .map((item) => `<li>${item}</li>`)
-          .join("");
-      }
+        }
+        if (roleBullets) {
+          roleBullets.innerHTML = data.bullets
+            .map((item) => `<li>${item}</li>`)
+            .join("");
+        }
+        rolePanel?.classList.remove("is-switching");
+      }, 150);
     });
   });
 
-  /* ---------- Scroll Reveal ---------- */
+  /* ---------- Staggered Scroll Reveal + Animated Count-Up + Steps Rail ---------- */
+  const animateCount = (el) => {
+    const target = Number(el.getAttribute("data-count-to"));
+    if (!Number.isFinite(target)) return;
+    const prefix = el.getAttribute("data-prefix") || "";
+    const suffix = el.getAttribute("data-suffix") || "";
+    const duration = 900;
+    const start = performance.now();
+
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = Math.round(eased * target);
+      el.textContent = `${prefix}${current}${suffix}`;
+      if (t < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        el.textContent = `${prefix}${target}${suffix}`;
+      }
+    };
+    window.requestAnimationFrame(step);
+  };
+
   if (!prefersReducedMotion && "IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const delay = el.getAttribute("data-delay");
+          if (delay) el.style.setProperty("--reveal-delay", `${delay}ms`);
+          el.classList.add("is-visible");
+
+          const counter = el.querySelector("[data-count-to]");
+          if (counter) animateCount(counter);
+
+          observer.unobserve(el);
         });
       },
       { threshold: 0.14 }
     );
     document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+    const stepsWrap = document.getElementById("stepsWrap");
+    if (stepsWrap) {
+      const stepsObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              stepsWrap.classList.add("is-drawn");
+              stepsObserver.unobserve(stepsWrap);
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      stepsObserver.observe(stepsWrap);
+    }
   } else {
     document
       .querySelectorAll(".reveal")
       .forEach((el) => el.classList.add("is-visible"));
+    document.getElementById("stepsWrap")?.classList.add("is-drawn");
   }
 
   /* ---------- Pilot Request Form ---------- */

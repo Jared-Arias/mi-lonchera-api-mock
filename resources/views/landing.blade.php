@@ -15,9 +15,10 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=5" />
+    <link rel="stylesheet" href="/landing/styles.css?v=6" />
   </head>
   <body>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
 
     <!-- Portale 3-Zone Editorial Navigation -->
@@ -216,19 +217,19 @@
       <!-- LIVE METRICS BAND -->
       <section class="metrics-band" id="metricas" aria-label="Indicadores clave">
         <div class="container metrics-grid">
-          <div class="metric-item reveal">
-            <span class="metric-value">5 roles</span>
+          <div class="metric-item reveal" data-delay="0">
+            <span class="metric-value" data-count-to="5" data-suffix=" roles">5 roles</span>
             <span class="metric-label">Estudiante, Tutor, POS, Operador y Admin en una sola app</span>
           </div>
-          <div class="metric-item reveal">
-            <span class="metric-value">&lt; 5 seg</span>
+          <div class="metric-item reveal" data-delay="90">
+            <span class="metric-value" data-prefix="< " data-count-to="5" data-suffix=" seg">&lt; 5 seg</span>
             <span class="metric-label">Entrega en mostrador escaneando pase o carnet QR</span>
           </div>
-          <div class="metric-item reveal">
-            <span class="metric-value">100%</span>
+          <div class="metric-item reveal" data-delay="180">
+            <span class="metric-value" data-count-to="100" data-suffix="%">100%</span>
             <span class="metric-label">Control parental de límites, horarios y alergias</span>
           </div>
-          <div class="metric-item reveal">
+          <div class="metric-item reveal" data-delay="270">
             <span class="metric-value">USD+</span>
             <span class="metric-label">Preparado para multimoneda y sincronización en vivo</span>
           </div>
@@ -248,9 +249,12 @@
           </div>
 
           <div class="bento-grid">
-            <article class="bento-card bento-wide reveal">
+            <article class="bento-card bento-wide spotlight-card reveal" data-delay="0">
               <div class="bento-copy">
-                <span class="bento-tag tag-leaf">Retiro QR instantáneo</span>
+                <div class="bento-top-meta">
+                  <span class="bento-tag tag-leaf">Retiro QR instantáneo</span>
+                  <span class="bento-index" aria-hidden="true">01</span>
+                </div>
                 <h3>Pide antes del recreo y retira sin esperar</h3>
                 <p>
                   El estudiante o su tutor elige del menú del día, selecciona
@@ -263,25 +267,33 @@
                   <li>Menú con favoritos, combos del día y filtros por saldo</li>
                 </ul>
               </div>
-              <div class="bento-media">
+              <div class="bento-media bento-media-wide">
                 <img
-                  src="/landing/assets/feature-qr.jpg"
-                  alt="Pase digital QR 3D de Mi Lonchera"
+                  src="/landing/assets/showcase-qr.jpg"
+                  alt="Pase digital QR translúcido de Mi Lonchera"
                   loading="lazy"
                 />
+                <span class="media-badge">
+                  <span class="media-dot" aria-hidden="true"></span>
+                  Sincronizado en vivo
+                </span>
               </div>
             </article>
 
-            <article class="bento-card reveal">
-              <div class="bento-media bento-media-sm">
+            <article class="bento-card spotlight-card reveal" data-delay="80">
+              <div class="bento-media bento-media-card">
                 <img
-                  src="/landing/assets/feature-control.jpg"
-                  alt="Escudo y billetera de control familiar 3D"
+                  src="/landing/assets/showcase-guardian.jpg"
+                  alt="Escudo y billetera de control familiar"
                   loading="lazy"
                 />
+                <span class="media-badge">Billetera prepagada</span>
               </div>
               <div class="bento-copy">
-                <span class="bento-tag tag-emerald">Control familiar</span>
+                <div class="bento-top-meta">
+                  <span class="bento-tag tag-emerald">Control familiar</span>
+                  <span class="bento-index" aria-hidden="true">02</span>
+                </div>
                 <h3>Billetera prepagada, alergias y hábitos</h3>
                 <p>
                   Recarga semanal o mensual sin comisiones por cada snack. Fija
@@ -291,16 +303,20 @@
               </div>
             </article>
 
-            <article class="bento-card reveal">
-              <div class="bento-media bento-media-sm">
+            <article class="bento-card spotlight-card reveal" data-delay="160">
+              <div class="bento-media bento-media-card">
                 <img
-                  src="/landing/assets/feature-profile.jpg"
-                  alt="Carnet escolar digital QR 3D"
+                  src="/landing/assets/showcase-badge.jpg"
+                  alt="Carnet escolar translúcido con QR"
                   loading="lazy"
                 />
+                <span class="media-badge">Cero celulares</span>
               </div>
               <div class="bento-copy">
-                <span class="bento-tag tag-honey">Sin necesidad de celular</span>
+                <div class="bento-top-meta">
+                  <span class="bento-tag tag-honey">Sin necesidad de celular</span>
+                  <span class="bento-index" aria-hidden="true">03</span>
+                </div>
                 <h3>Carnet QR para niños pequeños</h3>
                 <p>
                   ¿Colegio sin celulares? El tutor hace la pre-orden desde casa y
@@ -310,9 +326,12 @@
               </div>
             </article>
 
-            <article class="bento-card bento-wide bento-reverse reveal">
+            <article class="bento-card bento-wide bento-reverse spotlight-card reveal" data-delay="80">
               <div class="bento-copy">
-                <span class="bento-tag tag-leaf">Terminal POS &amp; Finanzas</span>
+                <div class="bento-top-meta">
+                  <span class="bento-tag tag-leaf">Terminal POS &amp; Finanzas</span>
+                  <span class="bento-index" aria-hidden="true">04</span>
+                </div>
                 <h3>Caja ultrarrápida con arqueo y gráficos</h3>
                 <p>
                   Un punto de venta completo para el concesionario: venta a
@@ -325,12 +344,13 @@
                   <li>Exportación de arqueo diario por WhatsApp o correo</li>
                 </ul>
               </div>
-              <div class="bento-media">
+              <div class="bento-media bento-media-wide">
                 <img
-                  src="/landing/assets/feature-pos.jpg"
-                  alt="Terminal POS contactless 3D de Mi Lonchera"
+                  src="/landing/assets/showcase-pos.jpg"
+                  alt="Terminal POS contactless de Mi Lonchera"
                   loading="lazy"
                 />
+                <span class="media-badge">Arqueo en 1 toque</span>
               </div>
             </article>
           </div>
@@ -349,7 +369,8 @@
             </p>
           </div>
 
-          <div class="roles-switcher reveal" role="tablist" aria-label="Roles de la aplicación">
+          <div class="roles-switcher reveal" id="rolesSwitcher" role="tablist" aria-label="Roles de la aplicación">
+            <span class="roles-indicator" id="rolesIndicator" aria-hidden="true"></span>
             <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role="student">
               Estudiante
             </button>
@@ -367,15 +388,15 @@
             </button>
           </div>
 
-          <div class="role-panel reveal" id="rolePanel">
+          <div class="role-panel spotlight-card reveal" id="rolePanel">
             <div class="role-visual">
               <img
                 id="roleImage"
-                src="/landing/assets/feature-menu.jpg"
+                src="/landing/assets/showcase-menu.jpg"
                 alt="Vista de Estudiante en Mi Lonchera"
               />
             </div>
-            <div class="role-content">
+            <div class="role-content" id="roleContent">
               <span class="bento-tag tag-leaf" id="roleTag">Experiencia Estudiante</span>
               <h3 id="roleTitle">Pide tu recreo en segundos y retira sin hacer fila</h3>
               <p id="roleDesc">
@@ -383,9 +404,19 @@
                 según tu saldo disponible y muestra tu pase QR animado en el
                 mostrador.
               </p>
+              <div class="role-kpis" id="roleKpis">
+                <div class="role-kpi">
+                  <strong>&lt; 5 seg</strong>
+                  <span>Retiro con QR</span>
+                </div>
+                <div class="role-kpi">
+                  <strong>1 toque</strong>
+                  <span>Repetir pedido</span>
+                </div>
+              </div>
               <ul class="check-list" id="roleBullets">
-                <li>Menú visual con sugeridos, favoritos y combos</li>
-                <li>Seguimiento en vivo hasta que el pedido esté listo</li>
+                <li>Menú visual con sugeridos, favoritos y combos del día</li>
+                <li>Línea de tiempo en vivo hasta que el pedido esté listo</li>
                 <li>Carnet QR digital y repetición de último pedido en 1 toque</li>
               </ul>
             </div>
@@ -401,30 +432,36 @@
             <h2>Del registro al primer recreo sin filas en 3 pasos.</h2>
           </div>
 
-          <div class="steps-grid">
-            <div class="step-card reveal">
-              <span class="step-num">01</span>
-              <h3>Configura el menú y recarga saldo</h3>
-              <p>
-                El bar carga sus productos en dólares (o moneda local) y los
-                padres recargan la billetera escolar semanal o mensualmente.
-              </p>
+          <div class="steps-wrap" id="stepsWrap">
+            <div class="steps-rail" aria-hidden="true">
+              <div class="steps-rail-fill"></div>
             </div>
-            <div class="step-card reveal">
-              <span class="step-num">02</span>
-              <h3>Pedido anticipado o carnet QR</h3>
-              <p>
-                El estudiante pide desde su celular o el tutor programa la
-                lonchera desde casa. Para niños pequeños basta su carnet QR.
-              </p>
-            </div>
-            <div class="step-card reveal">
-              <span class="step-num">03</span>
-              <h3>Escaneo en 1 toque y cierre diario</h3>
-              <p>
-                El operador o cajero valida el QR en segundos, el saldo se
-                descuenta automáticamente y el reporte del día queda listo.
-              </p>
+
+            <div class="steps-grid">
+              <div class="step-card reveal" data-delay="0">
+                <span class="step-node">01</span>
+                <h3>Configura el menú y recarga saldo</h3>
+                <p>
+                  El bar carga sus productos en dólares (o moneda local) y los
+                  padres recargan la billetera escolar semanal o mensualmente.
+                </p>
+              </div>
+              <div class="step-card reveal" data-delay="120">
+                <span class="step-node">02</span>
+                <h3>Pedido anticipado o carnet QR</h3>
+                <p>
+                  El estudiante pide desde su celular o el tutor programa la
+                  lonchera desde casa. Para niños pequeños basta su carnet QR.
+                </p>
+              </div>
+              <div class="step-card reveal" data-delay="240">
+                <span class="step-node">03</span>
+                <h3>Escaneo en 1 toque y cierre diario</h3>
+                <p>
+                  El operador o cajero valida el QR en segundos, el saldo se
+                  descuenta automáticamente y el reporte del día queda listo.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -442,18 +479,28 @@
               lanzamiento con las familias.
             </p>
             <div class="cta-highlights">
-              <div>
-                <strong>Modelo híbrido sin sorpresas</strong>
-                <span>App 100% gratuita para padres y estudiantes.</span>
+              <div class="cta-highlight-row">
+                <span class="cta-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <div>
+                  <strong>Modelo híbrido sin sorpresas</strong>
+                  <span>App 100% gratuita para padres y estudiantes.</span>
+                </div>
               </div>
-              <div>
-                <strong>Listo en menos de 48 horas</strong>
-                <span>Catálogo, roles y carnets QR configurados a medida.</span>
+              <div class="cta-highlight-row">
+                <span class="cta-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <div>
+                  <strong>Listo en menos de 48 horas</strong>
+                  <span>Catálogo, roles y carnets QR configurados a medida.</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <form class="pilot-form reveal" id="pilotForm" novalidate>
+          <form class="pilot-form spotlight-card reveal" data-delay="120" id="pilotForm" novalidate>
             <h3>Solicitar demo o piloto</h3>
             <p class="form-sub">Déjanos tus datos y coordinamos una demostración en vivo.</p>
 
@@ -527,7 +574,7 @@
             <div class="form-success" id="formSuccess" role="status" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
-                <path d="m8 12.5 2.5 2.5L16 9.5" />
+                <path class="success-check" d="m8 12.5 2.5 2.5L16 9.5" />
               </svg>
               <div>
                 <strong>¡Solicitud registrada!</strong>
@@ -556,6 +603,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=5"></script>
+    <script src="/landing/script.js?v=6"></script>
   </body>
 </html>
