@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=4" />
+    <link rel="stylesheet" href="/landing/styles.css?v=5" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
@@ -108,7 +108,7 @@
             <div class="portal-vignette"></div>
           </div>
 
-          <!-- Centerpiece: Real Vertical Translucent Frosted-Glass Fruit Lunchbox (Zero text, zero QR, zero card!) -->
+          <!-- Centerpiece: Real Vertical Translucent Frosted-Glass Fruit Lunchbox + Glowing Portal Doorway -->
           <div class="portal-stage" id="portalStage" aria-hidden="true">
             <div class="lunchbox-3d" id="glassLonchera">
               <img
@@ -121,6 +121,8 @@
                 alt="Lonchera escolar translúcida con frutas frescas"
                 class="lunchbox-img theme-only-light"
               />
+              <!-- Luminous Portale Doorway Frame (ignites & expands on scroll) -->
+              <div class="portal-doorway" id="portalDoorway"></div>
             </div>
           </div>
 
@@ -147,12 +149,65 @@
                 una sola app. Pedidos anticipados con QR, billetera prepagada en
                 dólares, carnet escolar y POS rápido en tiempo real.
               </p>
-              <button type="button" class="scroll-hint-inline" id="heroScrollHint" aria-label="Entrar a la siguiente sección">
+              <button type="button" class="scroll-hint-inline" id="heroScrollHint" aria-label="Entrar a la siguiente escena">
                 <span>Desliza para entrar</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 5v14M5 12l7 7 7-7" />
                 </svg>
               </button>
+            </div>
+          </div>
+
+          <!-- SCENE 2: Revealed seamlessly after passing through the luminous lunchbox portal -->
+          <div class="portal-scene-2" id="portalScene2" aria-hidden="true">
+            <div class="scene2-inner">
+              <div class="scene2-top-left">
+                <h2 class="scene2-heading">Todo Listo</h2>
+              </div>
+
+              <div class="scene2-center-art" aria-hidden="true">
+                <div class="scene2-glow"></div>
+                <img
+                  src="/landing/assets/hero-lonchera-dark.jpg"
+                  alt=""
+                  class="scene2-lonchera theme-only-dark"
+                />
+                <img
+                  src="/landing/assets/hero-lonchera-light.jpg"
+                  alt=""
+                  class="scene2-lonchera theme-only-light"
+                />
+              </div>
+
+              <div class="scene2-mid-right">
+                <h2 class="scene2-heading">Antes Del Recreo</h2>
+              </div>
+
+              <div class="scene2-bottom-row">
+                <div class="scene2-bottom-left">
+                  <p>
+                    Arma la lonchera desde casa o en minutos antes de salir a
+                    clase. Paga con billetera prepagada en dólares y retira en
+                    mostrador en menos de 5 segundos con QR.
+                  </p>
+                  <div class="scene2-actions">
+                    <a class="btn btn-primary" href="#piloto">Solicitar piloto gratis</a>
+                    <a class="btn btn-secondary-subtle" href="#funciones">Explorar funciones</a>
+                  </div>
+                </div>
+
+                <div class="scene2-bottom-right">
+                  <button type="button" class="scene2-back-btn" id="portalBackBtn">
+                    ↑ Volver al portal
+                  </button>
+                  <a class="scene2-scroll-down" href="#metricas">
+                    <span>Seguir bajando</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12l7 7 7-7" />
+                    </svg>
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -501,6 +556,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=3"></script>
+    <script src="/landing/script.js?v=5"></script>
   </body>
 </html>

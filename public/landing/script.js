@@ -31,12 +31,13 @@
     });
   });
 
-  /* ---------- Auto-Portal Transition on Slight Scroll + 3D Idle Float ---------- */
+  /* ---------- 3-Phase Portale Cinematic Portal Transition ---------- */
   const portalHero = document.getElementById("portalHero");
   const glassLonchera = document.getElementById("glassLonchera");
-  const nextSection = document.getElementById("metricas");
+  const portalScene2 = document.getElementById("portalScene2");
   const heroEnterBtn = document.getElementById("heroEnterBtn");
   const heroScrollHint = document.getElementById("heroScrollHint");
+  const portalBackBtn = document.getElementById("portalBackBtn");
 
   if (!prefersReducedMotion && portalHero && glassLonchera) {
     let targetTiltX = 0;
@@ -45,40 +46,92 @@
     let currentTiltY = 0;
     let time = 0;
     let isTransitioning = false;
-    let hasEntered = false;
+    let inScene2 = false;
     let touchStartY = 0;
+    const timers = [];
 
-    const triggerAutoPortal = (targetEl) => {
-      if (isTransitioning || hasEntered) return;
-      isTransitioning = true;
-      hasEntered = true;
-      portalHero.classList.add("is-entering");
-
-      // Let the vertical glass lunchbox fly smoothly through the camera,
-      // then glide effortlessly to the next section
-      window.setTimeout(() => {
-        const dest = targetEl || nextSection;
-        dest?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 480);
-
-      window.setTimeout(() => {
-        isTransitioning = false;
-      }, 1050);
+    const clearTimers = () => {
+      while (timers.length) window.clearTimeout(timers.pop());
     };
 
-    // Slight downward wheel while in the top hero automatically runs the full portal transition
+    const enterPortal = () => {
+      if (isTransitioning || inScene2) return;
+      isTransitioning = true;
+      clearTimers();
+
+      // Phase 1: Straighten lunchbox & ignite luminous doorway frame
+      portalHero.classList.add("phase-ignite");
+
+      // Phase 2: Doorway fills with light & expands seamlessly to 100vw x 100vh
+      timers.push(
+        window.setTimeout(() => {
+          portalHero.classList.add("phase-expand");
+        }, 280)
+      );
+
+      // Phase 3: Materialize Scene 2 ("Todo Listo / Antes Del Recreo") with blur-to-sharp
+      timers.push(
+        window.setTimeout(() => {
+          portalHero.classList.add("phase-scene2");
+          portalScene2?.setAttribute("aria-hidden", "false");
+          inScene2 = true;
+        }, 720)
+      );
+
+      timers.push(
+        window.setTimeout(() => {
+          isTransitioning = false;
+        }, 1250)
+      );
+    };
+
+    const exitPortal = () => {
+      if (isTransitioning || !inScene2) return;
+      isTransitioning = true;
+      clearTimers();
+
+      portalHero.classList.remove("phase-scene2");
+      portalScene2?.setAttribute("aria-hidden", "true");
+
+      timers.push(
+        window.setTimeout(() => {
+          portalHero.classList.remove("phase-expand");
+        }, 160)
+      );
+
+      timers.push(
+        window.setTimeout(() => {
+          portalHero.classList.remove("phase-ignite");
+          inScene2 = false;
+          isTransitioning = false;
+        }, 620)
+      );
+    };
+
+    // Slight downward scroll at top runs the full 3-phase Portale animation automatically;
+    // Slight upward scroll at top while in Scene 2 smoothly reverses back to Scene 1!
     window.addEventListener(
       "wheel",
       (event) => {
-        if (window.scrollY < 40 && event.deltaY > 14 && !hasEntered) {
+        if (window.scrollY > 12) return;
+
+        if (isTransitioning) {
           event.preventDefault();
-          triggerAutoPortal(nextSection);
+          return;
+        }
+
+        if (!inScene2 && event.deltaY > 12) {
+          event.preventDefault();
+          enterPortal();
+        } else if (inScene2 && event.deltaY < -16) {
+          event.preventDefault();
+          exitPortal();
         }
       },
       { passive: false }
     );
 
-    // Slight upward swipe on touch devices
+    // Touch swipe support on mobile
     portalHero.addEventListener(
       "touchstart",
       (event) => {
@@ -90,42 +143,30 @@
     portalHero.addEventListener(
       "touchmove",
       (event) => {
+        if (window.scrollY > 12) return;
         const dy = touchStartY - (event.touches[0]?.clientY ?? touchStartY);
-        if (window.scrollY < 40 && dy > 24 && !hasEntered) {
+        if (!inScene2 && dy > 24) {
           event.preventDefault();
-          triggerAutoPortal(nextSection);
+          enterPortal();
+        } else if (inScene2 && dy < -28) {
+          event.preventDefault();
+          exitPortal();
         }
       },
       { passive: false }
     );
 
-    // Clicking "Ver funciones" or "Desliza para entrar" triggers the same cinematic portal
-    heroEnterBtn?.addEventListener("click", () => {
-      triggerAutoPortal(document.getElementById("funciones"));
-    });
-    heroScrollHint?.addEventListener("click", () => {
-      triggerAutoPortal(nextSection);
-    });
-
-    // Reset hero cleanly if the user scrolls back to the very top
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (window.scrollY <= 8 && hasEntered && !isTransitioning) {
-          hasEntered = false;
-          portalHero.classList.remove("is-entering");
-        }
-      },
-      { passive: true }
-    );
+    heroEnterBtn?.addEventListener("click", enterPortal);
+    heroScrollHint?.addEventListener("click", enterPortal);
+    portalBackBtn?.addEventListener("click", exitPortal);
 
     // Subtle 3D tilt parallax on mouse move over hero
     portalHero.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse" || inScene2 || isTransitioning) return;
       const nx = (event.clientX / window.innerWidth - 0.5) * 2;
       const ny = (event.clientY / window.innerHeight - 0.5) * 2;
-      targetTiltY = nx * 11;
-      targetTiltX = -ny * 8;
+      targetTiltY = nx * 10;
+      targetTiltX = -ny * 7;
     });
 
     portalHero.addEventListener("pointerleave", () => {
@@ -135,11 +176,15 @@
 
     const tick = () => {
       time += 0.016;
-      currentTiltX += (targetTiltX - currentTiltX) * 0.09;
-      currentTiltY += (targetTiltY - currentTiltY) * 0.09;
+      const locked = isTransitioning || inScene2;
+      const goalX = locked ? 0 : targetTiltX;
+      const goalY = locked ? 0 : targetTiltY;
+      currentTiltX += (goalX - currentTiltX) * 0.1;
+      currentTiltY += (goalY - currentTiltY) * 0.1;
 
-      const floatY = Math.sin(time * 1.45) * 6;
-      const rotY = -9 + currentTiltY;
+      const floatY = locked ? 0 : Math.sin(time * 1.4) * 5.5;
+      const baseAngleY = locked ? 0 : -8;
+      const rotY = baseAngleY + currentTiltY;
       const rotX = currentTiltX;
       glassLonchera.style.transform = `translate3d(0, ${floatY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
 
@@ -152,7 +197,7 @@
       document.getElementById("funciones")?.scrollIntoView({ behavior: "smooth" });
     });
     heroScrollHint?.addEventListener("click", () => {
-      nextSection?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("metricas")?.scrollIntoView({ behavior: "smooth" });
     });
   }
 
