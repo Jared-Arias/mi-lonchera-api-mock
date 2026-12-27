@@ -1892,27 +1892,51 @@ html[data-theme="light"] .btn-outline-glass:hover {
   .metric-item::before {
     display: none;
   }
+  .nav-shell {
+    padding: 14px 18px;
+  }
   .nav-grid {
     grid-template-columns: auto auto;
     justify-content: space-between;
   }
+  .brand-wordmark {
+    font-size: 0.84rem;
+    letter-spacing: 0.16em;
+    gap: 8px;
+  }
   .nav-pill {
     position: absolute;
-    top: calc(100% + 4px);
-    left: 20px;
-    right: 20px;
+    top: calc(100% + 6px);
+    left: 18px;
+    right: 18px;
     flex-direction: column;
     align-items: flex-start;
-    padding: 16px 20px;
+    gap: 14px;
+    padding: 18px 20px;
     border-radius: var(--radius-lg);
     background: rgba(15, 19, 20, 0.94);
-    display: none;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    display: flex;
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.98);
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 220ms ease;
   }
   html[data-theme="light"] .nav-pill {
     background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 18px 42px rgba(6, 44, 37, 0.14);
   }
   .nav-pill.is-open {
-    display: flex;
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    pointer-events: auto;
+    visibility: visible;
   }
   .mobile-menu-btn {
     display: inline-flex;
@@ -1921,14 +1945,80 @@ html[data-theme="light"] .btn-outline-glass:hover {
   .btn-nav {
     display: none;
   }
+  .nav-glass-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
   .field-row {
     grid-template-columns: 1fr;
   }
-  .lunchbox-3d {
-    width: 204px;
-  }
   .portal-hero {
-    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    min-height: 620px;
+    overscroll-behavior-y: contain;
+  }
+  .portal-hero:not(.phase-scene2) {
+    touch-action: pan-x;
+  }
+  .portal-viewport {
+    height: 100svh;
+    height: 100dvh;
+    min-height: 620px;
+  }
+  .portal-stage {
+    margin-top: -175px;
+  }
+  .lunchbox-3d {
+    width: 178px;
+  }
+  .portal-overlay-bottom {
+    padding: 0 20px calc(22px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .portal-left {
+    gap: 10px;
+  }
+  .portal-left h1 {
+    font-size: clamp(1.85rem, 8.2vw, 2.4rem);
+  }
+  .portal-right {
+    gap: 10px;
+  }
+  .portal-right p {
+    font-size: 0.88rem;
+    line-height: 1.48;
+  }
+  .scene2-inner {
+    padding: 84px 20px calc(22px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .scene2-heading {
+    font-size: clamp(1.9rem, 8.6vw, 2.6rem);
+  }
+  .scene2-lonchera {
+    width: 176px;
+  }
+  .scene2-bottom-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .scene2-bottom-left {
+    gap: 12px;
+  }
+  .scene2-bottom-left p {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .scene2-bottom-right {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
   .roles-switcher {
     border-radius: var(--radius-lg);

@@ -131,7 +131,7 @@
       { passive: false }
     );
 
-    // Touch swipe support on mobile
+    // Touch swipe support on mobile (cleanly intercepts before native scroll steals gesture)
     portalHero.addEventListener(
       "touchstart",
       (event) => {
@@ -143,13 +143,23 @@
     portalHero.addEventListener(
       "touchmove",
       (event) => {
-        if (window.scrollY > 12) return;
-        const dy = touchStartY - (event.touches[0]?.clientY ?? touchStartY);
-        if (!inScene2 && dy > 24) {
+        if (window.scrollY > 16) return;
+
+        if (isTransitioning) {
           event.preventDefault();
+          return;
+        }
+
+        const currentY = event.touches[0]?.clientY ?? touchStartY;
+        const dy = touchStartY - currentY;
+
+        if (!inScene2 && dy > 10) {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "instant" });
           enterPortal();
-        } else if (inScene2 && dy < -28) {
+        } else if (inScene2 && dy < -18) {
           event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "instant" });
           exitPortal();
         }
       },

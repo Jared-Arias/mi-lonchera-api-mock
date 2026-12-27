@@ -1,13 +1,70 @@
+@php
+  $siteUrl = app()->environment('local')
+      ? rtrim(url('/'), '/')
+      : preg_replace('/^http:/', 'https:', rtrim(url('/'), '/'));
+  $ogImage = $siteUrl . '/landing/assets/og-share.jpg';
+  $seoTitle = 'Mi Lonchera — El bar escolar sin filas, con QR y control familiar';
+  $seoDescription = 'Pedidos anticipados con QR, billetera prepagada en dólares, carnet escolar para niños sin celular, control parental y POS rápido en tiempo real.';
+@endphp
 <!doctype html>
 <html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mi Lonchera — El bar escolar sin filas, con QR y control familiar</title>
-    <meta
-      name="description"
-      content="Transforma el bar escolar con pedidos anticipados, billetera prepagada, carnet QR para estudiantes sin celular, POS rápido y control parental en tiempo real."
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{{ $seoTitle }}</title>
+    <meta name="description" content="{{ $seoDescription }}" />
+    <meta name="keywords" content="Mi Lonchera, bar escolar, lonchera escolar, pedidos anticipados colegio, billetera escolar prepagada, carnet QR estudiantes, POS bar escolar, control parental alimentación escolar" />
+    <meta name="author" content="Mi Lonchera" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="{{ $siteUrl }}/" />
+
+    <!-- Theme color for mobile browser bars -->
+    <meta name="theme-color" content="#0b0d0e" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f7f3" media="(prefers-color-scheme: light)" />
+
+    <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Telegram, iMessage) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Mi Lonchera" />
+    <meta property="og:url" content="{{ $siteUrl }}/" />
+    <meta property="og:title" content="{{ $seoTitle }}" />
+    <meta property="og:description" content="{{ $seoDescription }}" />
+    <meta property="og:image" content="{{ $ogImage }}" />
+    <meta property="og:image:secure_url" content="{{ $ogImage }}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mi Lonchera — Pase digital QR y lonchera escolar inteligente" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="{{ $siteUrl }}/" />
+    <meta name="twitter:title" content="{{ $seoTitle }}" />
+    <meta name="twitter:description" content="{{ $seoDescription }}" />
+    <meta name="twitter:image" content="{{ $ogImage }}" />
+    <meta name="twitter:image:alt" content="Mi Lonchera — Pase digital QR y lonchera escolar inteligente" />
+
+    <!-- Structured Data (Google Rich Results) -->
+    <script type="application/ld+json">
+      {
+        "@@context": "https://schema.org",
+        "@@type": "SoftwareApplication",
+        "name": "Mi Lonchera",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "iOS, Android",
+        "inLanguage": "es",
+        "url": "{{ $siteUrl }}/",
+        "image": "{{ $ogImage }}",
+        "description": "{{ $seoDescription }}",
+        "offers": {
+          "@@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "App gratuita para padres y estudiantes; planes para bares escolares y colegios."
+        }
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,7 +72,8 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=8" />
+    <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
+    <link rel="stylesheet" href="/landing/styles.css?v=9" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -603,6 +661,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=6"></script>
+    <script src="/landing/script.js?v=9"></script>
   </body>
 </html>
