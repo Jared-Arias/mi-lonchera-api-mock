@@ -45,6 +45,7 @@ Route::middleware('api.token')->group(function () {
 
     // Guardian
     Route::get('/guardian/overview', [RoleOperationsController::class, 'guardianOverview']);
+    Route::get('/guardian/activity', [RoleOperationsController::class, 'guardianActivity']);
     Route::patch('/guardian/children/{childId}', [RoleOperationsController::class, 'updateChildControls']);
     Route::patch('/guardian/students/{childId}/controls', [RoleOperationsController::class, 'updateChildControls']);
     Route::post('/guardian/students/{childId}/topup', [RoleOperationsController::class, 'topUpChildBalance']);
@@ -60,6 +61,7 @@ Route::middleware('api.token')->group(function () {
     // POS (Cashier)
     Route::get('/pos/overview', [RoleOperationsController::class, 'posOverview']);
     Route::get('/pos/students', [RoleOperationsController::class, 'posStudents']);
+    Route::get('/pos/tickets', [RoleOperationsController::class, 'posTickets']);
     Route::post('/pos/sales', [RoleOperationsController::class, 'posCreateSale']);
 
     // Admin

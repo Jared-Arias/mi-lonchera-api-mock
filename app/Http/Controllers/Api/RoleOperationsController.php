@@ -572,8 +572,10 @@ class RoleOperationsController extends Controller
     {
         $currency = Currency::active($request);
         $q = strtolower(trim((string) $request->query('q', '')));
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
 
-        $students = User::where('role', 'student')
+        $baseQuery = User::where('role', 'student')
             ->when($q !== '', function ($query) use ($q) {
                 $like = "%{$q}%";
                 $query->where(function ($sub) use ($like) {
@@ -581,7 +583,14 @@ class RoleOperationsController extends Controller
                         ->orWhereRaw('LOWER(course) LIKE ?', [$like])
                         ->orWhereRaw('LOWER(username) LIKE ?', [$like]);
                 });
-            })
+            });
+
+        $total = (clone $baseQuery)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $students = $baseQuery
+            ->orderBy('name')
+            ->forPage($page, $perPage)
             ->get()
             ->map(fn (User $s) => [
                 'id' => (string) $s->id,
@@ -595,6 +604,157 @@ class RoleOperationsController extends Controller
         return response()->json([
             'currency' => Currency::meta($currency),
             'students' => $students,
+            'pagination' => [
+                'page' => $page,
+                'perPage' => $perPage,
+                'total' => $total,
+                'lastPage' => $lastPage,
+                'hasMore' => $page < $lastPage,
+            ],
+        ]);
+    }
+
+    public function posTickets(Request $request): JsonResponse
+    {
+        $currency = Currency::active($request);
+        $q = strtolower(trim((string) $request->query('q', '')));
+        $method = trim((string) $request->query('method', ''));
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
+
+        $baseQuery = DB::table('orders')
+            ->leftJoin('users', 'orders.student_id', '=', 'users.id')
+            ->select(
+                'orders.code',
+                'orders.total_price',
+                'orders.total_quantity',
+                'orders.payment_method',
+                'orders.channel',
+                'orders.created_at',
+                'users.name as student_name'
+            )
+            ->when($method !== '' && $method !== 'all', function ($query) use ($method) {
+                $query->where('orders.payment_method', $method);
+            })
+            ->when($q !== '', function ($query) use ($q) {
+                $like = "%{$q}%";
+                $query->where(function ($sub) use ($like) {
+                    $sub->whereRaw('LOWER(orders.code) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(COALESCE(users.name, \'\')) LIKE ?', [$like]);
+                });
+            });
+
+        $total = (clone $baseQuery)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $tickets = $baseQuery
+            ->orderByDesc('orders.created_at')
+            ->forPage($page, $perPage)
+            ->get()
+            ->map(fn ($row) => [
+                'code' => (string) $row->code,
+                'studentName' => $row->student_name ? (string) $row->student_name : 'Consumidor final',
+                'totalAmount' => Currency::convertFromBase((float) $row->total_price, $currency),
+                'totalQuantity' => (int) $row->total_quantity,
+                'paymentMethod' => (string) $row->payment_method,
+                'channel' => (string) ($row->channel ?? 'app'),
+                'createdAt' => (string) $row->created_at,
+            ])
+            ->values();
+
+        return response()->json([
+            'currency' => Currency::meta($currency),
+            'tickets' => $tickets,
+            'pagination' => [
+                'page' => $page,
+                'perPage' => $perPage,
+                'total' => $total,
+                'lastPage' => $lastPage,
+                'hasMore' => $page < $lastPage,
+            ],
+        ]);
+    }
+
+    public function guardianActivity(Request $request): JsonResponse
+    {
+        /** @var User $guardian */
+        $guardian = $request->user();
+        $currency = Currency::active($request);
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+        $childIdFilter = trim((string) $request->query('child_id', ''));
+
+        $children = User::where('guardian_id', $guardian->id)->get(['id', 'name']);
+        $childIds = $children->pluck('id')->all();
+        $namesById = $children->pluck('name', 'id')->all();
+
+        if ($childIdFilter !== '' && in_array((int) $childIdFilter, $childIds, true)) {
+            $childIds = [(int) $childIdFilter];
+        }
+
+        if (empty($childIds)) {
+            return response()->json([
+                'currency' => Currency::meta($currency),
+                'orders' => [],
+                'pagination' => [
+                    'page' => 1,
+                    'perPage' => $perPage,
+                    'total' => 0,
+                    'lastPage' => 1,
+                    'hasMore' => false,
+                ],
+            ]);
+        }
+
+        $baseQuery = DB::table('orders')
+            ->whereIn('student_id', $childIds);
+
+        $total = (clone $baseQuery)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $orderRows = $baseQuery
+            ->orderByDesc('created_at')
+            ->forPage($page, $perPage)
+            ->get();
+
+        $orderIds = $orderRows->pluck('id')->all();
+        $itemsByOrder = DB::table('order_items')
+            ->whereIn('order_id', $orderIds)
+            ->get()
+            ->groupBy('order_id');
+
+        $orders = $orderRows->map(function ($row) use ($currency, $namesById, $itemsByOrder) {
+            $items = $itemsByOrder->get($row->id, collect());
+            $summary = $items
+                ->map(fn ($i) => "{$i->quantity}x {$i->product_name}")
+                ->implode(' · ');
+
+            return [
+                'id' => (string) $row->id,
+                'code' => (string) $row->code,
+                'studentId' => (string) $row->student_id,
+                'studentName' => (string) ($namesById[$row->student_id] ?? 'Estudiante'),
+                'barName' => (string) ($row->bar_name ?? 'Bar central'),
+                'status' => (string) $row->status,
+                'totalPrice' => Currency::convertFromBase((float) $row->total_price, $currency),
+                'totalQuantity' => (int) $row->total_quantity,
+                'paymentMethod' => (string) $row->payment_method,
+                'pickupLabel' => (string) ($row->pickup_label ?? 'Recreo 10:30'),
+                'itemsSummary' => $summary !== '' ? $summary : 'Pedido escolar',
+                'createdAt' => (string) $row->created_at,
+            ];
+        })->values();
+
+        return response()->json([
+            'currency' => Currency::meta($currency),
+            'orders' => $orders,
+            'pagination' => [
+                'page' => $page,
+                'perPage' => $perPage,
+                'total' => $total,
+                'lastPage' => $lastPage,
+                'hasMore' => $page < $lastPage,
+            ],
         ]);
     }
 

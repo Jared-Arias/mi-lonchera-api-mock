@@ -25,21 +25,48 @@ class StudentOrderController extends Controller
         $user = $request->user();
         $currency = Currency::active($request);
 
-        $orders = DB::table('orders')
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+        $statusFilter = trim((string) $request->query('status', ''));
+
+        $activeRaw = DB::table('orders')
             ->where('student_id', $user->id)
+            ->whereIn('status', ['pending', 'accepted', 'ready'])
             ->orderByDesc('created_at')
+            ->first();
+
+        $activeOrder = $activeRaw ? $this->serializeOrder($activeRaw, $currency) : null;
+
+        $baseQuery = DB::table('orders')
+            ->where('student_id', $user->id)
+            ->when($statusFilter === 'active', function ($q) {
+                $q->whereIn('status', ['pending', 'accepted', 'ready']);
+            })
+            ->when($statusFilter === 'delivered', function ($q) {
+                $q->whereIn('status', ['delivered', 'cancelled']);
+            });
+
+        $total = (clone $baseQuery)->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        $orders = $baseQuery
+            ->orderByDesc('created_at')
+            ->forPage($page, $perPage)
             ->get()
             ->map(fn ($order) => $this->serializeOrder($order, $currency))
             ->values();
-
-        $activeOrder = $orders->first(
-            fn ($order) => in_array($order['status'], ['pending', 'accepted', 'ready'], true)
-        );
 
         return response()->json([
             'currency' => Currency::meta($currency),
             'activeOrder' => $activeOrder,
             'orders' => $orders,
+            'pagination' => [
+                'page' => $page,
+                'perPage' => $perPage,
+                'total' => $total,
+                'lastPage' => $lastPage,
+                'hasMore' => $page < $lastPage,
+            ],
         ]);
     }
 
