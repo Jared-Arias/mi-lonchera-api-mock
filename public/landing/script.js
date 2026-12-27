@@ -508,8 +508,11 @@
     roleSelect?.querySelectorAll(".custom-select-option") ?? []
   );
 
+  const roleFieldRow = roleSelect?.closest(".field-row");
+
   const closeRoleSelect = () => {
     roleSelect?.classList.remove("is-open");
+    roleFieldRow?.classList.remove("has-open-select");
     roleTrigger?.setAttribute("aria-expanded", "false");
   };
 
@@ -531,6 +534,7 @@
   if (roleSelect && roleTrigger && roleOptions.length) {
     roleTrigger.addEventListener("click", () => {
       const open = roleSelect.classList.toggle("is-open");
+      roleFieldRow?.classList.toggle("has-open-select", open);
       roleTrigger.setAttribute("aria-expanded", String(open));
     });
 

@@ -1586,6 +1586,11 @@ html[data-theme="light"] .role-visual {
   border-radius: inherit;
 }
 
+.field-row:has(.custom-select.is-open),
+.field-row.has-open-select {
+  z-index: 50;
+}
+
 .pilot-form h3 {
   margin: 0;
   font-family: var(--font-display);
