@@ -623,24 +623,14 @@ class RoleOperationsController extends Controller
         $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
 
         $baseQuery = DB::table('orders')
-            ->leftJoin('users', 'orders.student_id', '=', 'users.id')
-            ->select(
-                'orders.code',
-                'orders.total_price',
-                'orders.total_quantity',
-                'orders.payment_method',
-                'orders.channel',
-                'orders.created_at',
-                'users.name as student_name'
-            )
             ->when($method !== '' && $method !== 'all', function ($query) use ($method) {
-                $query->where('orders.payment_method', $method);
+                $query->where('payment_method', $method);
             })
             ->when($q !== '', function ($query) use ($q) {
                 $like = "%{$q}%";
                 $query->where(function ($sub) use ($like) {
-                    $sub->whereRaw('LOWER(orders.code) LIKE ?', [$like])
-                        ->orWhereRaw('LOWER(COALESCE(users.name, \'\')) LIKE ?', [$like]);
+                    $sub->whereRaw('LOWER(code) LIKE ?', [$like])
+                        ->orWhereRaw("LOWER(COALESCE(student_name, '')) LIKE ?", [$like]);
                 });
             });
 
@@ -648,13 +638,13 @@ class RoleOperationsController extends Controller
         $lastPage = max(1, (int) ceil($total / $perPage));
 
         $tickets = $baseQuery
-            ->orderByDesc('orders.created_at')
+            ->orderByDesc('created_at')
             ->forPage($page, $perPage)
             ->get()
             ->map(fn ($row) => [
                 'code' => (string) $row->code,
                 'studentName' => $row->student_name ? (string) $row->student_name : 'Consumidor final',
-                'totalAmount' => Currency::convertFromBase((float) $row->total_price, $currency),
+                'totalAmount' => Currency::convertFromBase((float) $row->total_amount, $currency),
                 'totalQuantity' => (int) $row->total_quantity,
                 'paymentMethod' => (string) $row->payment_method,
                 'channel' => (string) ($row->channel ?? 'app'),
@@ -736,7 +726,7 @@ class RoleOperationsController extends Controller
                 'studentName' => (string) ($namesById[$row->student_id] ?? 'Estudiante'),
                 'barName' => (string) ($row->bar_name ?? 'Bar central'),
                 'status' => (string) $row->status,
-                'totalPrice' => Currency::convertFromBase((float) $row->total_price, $currency),
+                'totalPrice' => Currency::convertFromBase((float) $row->total_amount, $currency),
                 'totalQuantity' => (int) $row->total_quantity,
                 'paymentMethod' => (string) $row->payment_method,
                 'pickupLabel' => (string) ($row->pickup_label ?? 'Recreo 10:30'),
