@@ -394,6 +394,13 @@
       tab.classList.add("is-active");
       tab.setAttribute("aria-selected", "true");
       moveRoleIndicator(tab);
+      if (window.innerWidth <= 760) {
+        tab.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          inline: "center",
+          block: "nearest",
+        });
+      }
 
       if (roleSwitchTimer) window.clearTimeout(roleSwitchTimer);
       rolePanel?.classList.add("is-switching");

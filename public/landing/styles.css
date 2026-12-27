@@ -2044,13 +2044,32 @@ html[data-theme="light"] .btn-outline-glass:hover {
     border-top: 1px solid var(--border);
   }
   .roles-switcher {
-    border-radius: var(--radius-lg);
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-radius: var(--radius-full);
+    padding: 5px;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  .roles-switcher::-webkit-scrollbar {
+    display: none;
   }
   .roles-indicator {
     display: none;
   }
+  .role-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 15px;
+    font-size: 0.85rem;
+  }
   .role-tab.is-active {
     background: var(--leaf);
+    box-shadow: 0 4px 14px rgba(120, 189, 78, 0.3);
   }
 }
 

@@ -73,7 +73,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=10" />
+    <link rel="stylesheet" href="/landing/styles.css?v=11" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -661,6 +661,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=9"></script>
+    <script src="/landing/script.js?v=11"></script>
   </body>
 </html>
