@@ -1789,6 +1789,29 @@ html[data-theme="light"] .btn-outline-glass:hover {
   background: rgba(255, 255, 255, 0.92);
 }
 
+/* ---------- Responsive: Scene 2 Portrait Stacking (Tablet & Mobile <= 1080px) ---------- */
+@media (max-width: 1080px) {
+  .scene2-inner {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+  .scene2-center-art {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    min-height: 180px;
+    width: 100%;
+  }
+  .scene2-lonchera {
+    width: clamp(190px, 34vw, 290px);
+  }
+  .scene2-mid-right {
+    align-self: flex-end;
+    text-align: right;
+    margin: 0 0 6px 0;
+  }
+}
+
 /* ---------- Responsive: Dedicated Tablet Layout (761px - 1080px) ---------- */
 @media (max-width: 1080px) and (min-width: 761px) {
   .nav-shell {
@@ -1998,7 +2021,7 @@ html[data-theme="light"] .btn-outline-glass:hover {
     font-size: clamp(1.9rem, 8.6vw, 2.6rem);
   }
   .scene2-lonchera {
-    width: 176px;
+    width: clamp(168px, 44vw, 210px);
   }
   .scene2-bottom-row {
     flex-direction: column;
