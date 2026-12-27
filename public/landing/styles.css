@@ -250,6 +250,57 @@ html[data-theme="light"] .icon-sun {
   display: none;
 }
 
+html[data-theme="dark"] .theme-only-light {
+  display: none;
+}
+
+html[data-theme="light"] .theme-only-dark {
+  display: none;
+}
+
+html[data-theme="light"] .brand-wordmark {
+  color: #0c1f1b;
+  text-shadow: none;
+}
+
+html[data-theme="light"] .nav-pill {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(6, 59, 49, 0.14);
+  color: #41544e;
+  box-shadow: 0 8px 24px rgba(6, 44, 37, 0.06);
+}
+
+html[data-theme="light"] .nav-pill a:hover,
+html[data-theme="light"] .nav-pill a.is-active {
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .nav-glass-btn {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(6, 59, 49, 0.16);
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .nav-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+html[data-theme="light"] .btn-white {
+  background: #063b31;
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(6, 59, 49, 0.22);
+}
+
+html[data-theme="light"] .btn-outline-glass {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(6, 59, 49, 0.28);
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .btn-outline-glass:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
 .mobile-menu-btn {
   display: none;
   width: 40px;
@@ -316,13 +367,13 @@ html[data-theme="light"] .icon-sun {
   width: 100%;
 }
 
-/* ---------- PORTALE HERO: VERTICAL FROSTED-GLASS LUNCHBOX ---------- */
+/* ---------- PORTALE HERO: VERTICAL FROSTED-GLASS FRUIT LUNCHBOX ---------- */
 .portal-hero {
   position: relative;
   height: 100vh;
   min-height: 660px;
-  background: #0b0d0e;
-  color: #f4f7f5;
+  background: var(--bg);
+  color: var(--text-primary);
   overflow: hidden;
 }
 
@@ -349,7 +400,11 @@ html[data-theme="light"] .icon-sun {
   height: 100%;
   object-fit: cover;
   object-position: center 58%;
-  filter: brightness(1.24) contrast(1.06) saturate(1.2);
+  filter: brightness(1.22) contrast(1.06) saturate(1.18);
+}
+
+html[data-theme="light"] .portal-backdrop img {
+  filter: brightness(1.02) contrast(1.02) saturate(1.05);
 }
 
 .portal-glow-core {
@@ -366,6 +421,10 @@ html[data-theme="light"] .icon-sun {
   pointer-events: none;
 }
 
+html[data-theme="light"] .portal-glow-core {
+  display: none;
+}
+
 .portal-vignette {
   position: absolute;
   inset: 0;
@@ -378,7 +437,17 @@ html[data-theme="light"] .icon-sun {
   );
 }
 
-/* Centerpiece: Unmistakable Frosted-Glass Lunchbox (handle + lid + gold clasps) */
+html[data-theme="light"] .portal-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(248, 247, 243, 0.72) 0%,
+    rgba(248, 247, 243, 0.05) 32%,
+    rgba(248, 247, 243, 0.18) 68%,
+    rgba(248, 247, 243, 0.96) 100%
+  );
+}
+
+/* Centerpiece: Seamless Vertical Frosted-Glass Fruit Lunchbox (Zero outer card!) */
 .portal-stage {
   position: relative;
   z-index: 2;
@@ -387,7 +456,7 @@ html[data-theme="light"] .icon-sun {
   justify-content: center;
   transform-style: preserve-3d;
   will-change: transform, opacity;
-  margin-top: -26px;
+  margin-top: -28px;
   transition:
     transform 920ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 720ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -395,231 +464,31 @@ html[data-theme="light"] .icon-sun {
 
 .lunchbox-3d {
   position: relative;
-  width: clamp(232px, 22vw, 310px);
+  width: clamp(250px, 27vw, 370px);
+  aspect-ratio: 3 / 4;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   transform-style: preserve-3d;
   will-change: transform;
 }
 
-/* Arched Frosted-Glass Carry Handle */
-.lunchbox-handle {
-  position: relative;
-  width: 112px;
-  height: 36px;
-  border-top-left-radius: 36px;
-  border-top-right-radius: 36px;
-  border: 8px solid rgba(235, 250, 230, 0.38);
-  border-bottom: 0;
-  background: transparent;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    0 -4px 20px rgba(120, 189, 78, 0.25);
-  margin-bottom: -4px;
-  z-index: 1;
-}
-
-.handle-mount {
-  position: absolute;
-  bottom: -2px;
-  width: 16px;
-  height: 10px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(90deg, #b88116 0%, #f7cb66 55%, #b88116 100%);
-  box-shadow: 0 2px 8px rgba(245, 185, 59, 0.4);
-}
-
-.mount-left {
-  left: -12px;
-}
-
-.mount-right {
-  right: -12px;
-}
-
-/* Side Brushed Gold Lunchbox Clasps */
-.side-clasp {
-  position: absolute;
-  top: 78px;
-  width: 10px;
-  height: 44px;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #f7cb66 0%, #c98e1a 55%, #8f600b 100%);
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.4),
-    inset 0 1px 1px rgba(255, 255, 255, 0.65);
-  z-index: 3;
-}
-
-.clasp-left {
-  left: -6px;
-}
-
-.clasp-right {
-  right: -6px;
-}
-
-/* Vertical Frosted-Glass Lunchbox Body */
-.lunchbox-body {
-  position: relative;
+.lunchbox-img {
   width: 100%;
-  aspect-ratio: 3 / 3.75;
-  border-radius: 36px;
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(120, 189, 78, 0.13) 38%,
-    rgba(36, 161, 132, 0.1) 70%,
-    rgba(245, 185, 59, 0.16) 100%
-  );
-  backdrop-filter: blur(18px) saturate(1.45) brightness(1.08);
-  -webkit-backdrop-filter: blur(18px) saturate(1.45) brightness(1.08);
-  border: 1.5px solid rgba(255, 255, 255, 0.38);
-  box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.6),
-    inset 0 -14px 32px rgba(6, 59, 49, 0.28),
-    0 34px 82px rgba(0, 0, 0, 0.52),
-    0 0 64px rgba(120, 189, 78, 0.24);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  height: 100%;
+  object-fit: contain;
+  -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 50%, #000 56%, transparent 88%);
+  mask-image: radial-gradient(ellipse 68% 74% at 50% 50%, #000 56%, transparent 88%);
 }
 
-.glass-refraction {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.04) 36%,
-    transparent 60%,
-    rgba(245, 185, 59, 0.16) 100%
-  );
-  pointer-events: none;
+html[data-theme="dark"] .lunchbox-img.theme-only-dark {
+  mix-blend-mode: lighten;
+  filter: drop-shadow(0 22px 46px rgba(0, 0, 0, 0.55));
 }
 
-/* Top Lid Band with Visible Seam + Gold Center Latch */
-.lunchbox-lid {
-  position: relative;
-  height: 54px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.32);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-}
-
-.lid-label {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.lid-center-latch {
-  position: absolute;
-  bottom: -7px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 52px;
-  height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #c98e1a 0%, #f7cb66 50%, #c98e1a 100%);
-  box-shadow:
-    0 4px 12px rgba(245, 185, 59, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.65);
-}
-
-.lid-badge-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--leaf);
-  box-shadow: 0 0 10px var(--leaf);
-}
-
-/* Main Translucent Bento Interior */
-.lunchbox-interior {
-  position: relative;
-  flex: 1;
-  padding: 20px 18px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.bento-compartments {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bento-cell {
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(120, 189, 78, 0.05) 100%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.bento-cell-top {
-  flex: 1.25;
-}
-
-.bento-bottom-row {
-  flex: 0.9;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.bento-glyph-apple {
-  width: 56px;
-  height: 56px;
-  color: rgba(226, 250, 210, 0.88);
-  filter: drop-shadow(0 0 14px rgba(120, 189, 78, 0.5));
-}
-
-.bento-glyph-sm {
-  width: 30px;
-  height: 30px;
-  color: rgba(255, 240, 200, 0.86);
-}
-
-.lunchbox-footer-etch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-}
-
-.etch-code {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: rgba(255, 255, 255, 0.56);
-}
-
-.etch-brand {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  color: rgba(255, 255, 255, 0.92);
+html[data-theme="light"] .lunchbox-img.theme-only-light {
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) saturate(1.06);
 }
 
 /* Auto-Portal Active State (Triggered by a slight scroll!) */
@@ -647,6 +516,20 @@ html[data-theme="light"] .icon-sun {
   transition:
     transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] .portal-eyebrow {
+  color: #2c423b;
+}
+
+html[data-theme="light"] .portal-left h1 {
+  color: #0c1f1b;
+  text-shadow: none;
+}
+
+html[data-theme="light"] .portal-right p {
+  color: #2f453e;
+  text-shadow: none;
 }
 
 .scroll-hint-inline {
@@ -1292,7 +1175,58 @@ html[data-theme="dark"] .field select option {
   .nav-pill.is-open {
     display: flex;
   }
-  .mobile-menu-btn {
+  html[data-theme="dark"] .theme-only-light {
+  display: none;
+}
+
+html[data-theme="light"] .theme-only-dark {
+  display: none;
+}
+
+html[data-theme="light"] .brand-wordmark {
+  color: #0c1f1b;
+  text-shadow: none;
+}
+
+html[data-theme="light"] .nav-pill {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(6, 59, 49, 0.14);
+  color: #41544e;
+  box-shadow: 0 8px 24px rgba(6, 44, 37, 0.06);
+}
+
+html[data-theme="light"] .nav-pill a:hover,
+html[data-theme="light"] .nav-pill a.is-active {
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .nav-glass-btn {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(6, 59, 49, 0.16);
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .nav-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+html[data-theme="light"] .btn-white {
+  background: #063b31;
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(6, 59, 49, 0.22);
+}
+
+html[data-theme="light"] .btn-outline-glass {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(6, 59, 49, 0.28);
+  color: #0c1f1b;
+}
+
+html[data-theme="light"] .btn-outline-glass:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.mobile-menu-btn {
     display: inline-flex;
   }
   .nav-theme-label,

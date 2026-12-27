@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=3" />
+    <link rel="stylesheet" href="/landing/styles.css?v=4" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
@@ -100,75 +100,27 @@
       <!-- PORTALE-STYLE VERTICAL FROSTED-GLASS LUNCHBOX HERO (Auto-transition on slight scroll) -->
       <section class="portal-hero" id="portalHero" aria-label="Presentación de Mi Lonchera">
         <div class="portal-viewport">
-          <!-- Atmospheric Horizon Backdrop -->
+          <!-- Atmospheric Horizon Backdrop (switches cleanly between dark & light themes) -->
           <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true">
-            <img src="/landing/assets/hero-bg.jpg" alt="" />
+            <img src="/landing/assets/hero-bg.jpg" alt="" class="theme-only-dark" />
+            <img src="/landing/assets/hero-bg-light.jpg" alt="" class="theme-only-light" />
             <div class="portal-glow-core"></div>
             <div class="portal-vignette"></div>
           </div>
 
-          <!-- Centerpiece: Unmistakable Translucent Frosted-Glass Lunchbox (handle + lid + gold clasps) -->
+          <!-- Centerpiece: Real Vertical Translucent Frosted-Glass Fruit Lunchbox (Zero text, zero QR, zero card!) -->
           <div class="portal-stage" id="portalStage" aria-hidden="true">
             <div class="lunchbox-3d" id="glassLonchera">
-              <!-- Arched Frosted-Glass Carry Handle -->
-              <div class="lunchbox-handle">
-                <div class="handle-mount mount-left"></div>
-                <div class="handle-mount mount-right"></div>
-              </div>
-
-              <!-- Side Brushed Honey-Gold Clasps -->
-              <div class="side-clasp clasp-left"></div>
-              <div class="side-clasp clasp-right"></div>
-
-              <!-- Vertical Frosted-Glass Lunchbox Body -->
-              <div class="lunchbox-body">
-                <div class="glass-refraction"></div>
-
-                <!-- Sculpted Top Lid Band with Center Gold Latch -->
-                <div class="lunchbox-lid">
-                  <span class="lid-label">BAR ESCOLAR · QR</span>
-                  <div class="lid-center-latch"></div>
-                  <span class="lid-badge-dot"></span>
-                </div>
-
-                <!-- Main Translucent Bento Interior -->
-                <div class="lunchbox-interior">
-                  <div class="bento-compartments">
-                    <!-- Upper Main Compartment: Etched Green Apple + Sandwich -->
-                    <div class="bento-cell bento-cell-top">
-                      <svg class="bento-glyph-apple" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M32 19c-8-5-18 0-18 13 0 10 6.5 21 14 21 2.6 0 4-1.4 4-1.4s1.4 1.4 4 1.4c7.5 0 14-11 14-21 0-13-10-18-18-13Z" />
-                        <path d="M32 19c0-5 4-9 9-10" />
-                        <path d="M32 16c-1.5-4-5-6.5-9-6.5" />
-                      </svg>
-                    </div>
-
-                    <!-- Lower Split Compartments: Juice Bottle + QR Pass -->
-                    <div class="bento-bottom-row">
-                      <div class="bento-cell bento-cell-sub">
-                        <svg class="bento-glyph-sm" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="11" y="9" width="14" height="21" rx="4" />
-                          <path d="M14 9V5h8v4M11 17h14" />
-                        </svg>
-                      </div>
-                      <div class="bento-cell bento-cell-sub">
-                        <svg class="bento-glyph-sm" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6">
-                          <rect x="7" y="7" width="8" height="8" rx="1.8" />
-                          <rect x="21" y="7" width="8" height="8" rx="1.8" />
-                          <rect x="7" y="21" width="8" height="8" rx="1.8" />
-                          <path d="M21 21h3.5v3.5H21zM26.5 26.5H29V29h-2.5zM26.5 21H29v2.5h-2.5zM21 26.5h2.5V29H21z" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Bottom Etched Brand Bar -->
-                  <div class="lunchbox-footer-etch">
-                    <span class="etch-code">USD · LIVE</span>
-                    <span class="etch-brand">MI LONCHERA</span>
-                  </div>
-                </div>
-              </div>
+              <img
+                src="/landing/assets/hero-lonchera-dark.jpg"
+                alt="Lonchera escolar translúcida con frutas frescas"
+                class="lunchbox-img theme-only-dark"
+              />
+              <img
+                src="/landing/assets/hero-lonchera-light.jpg"
+                alt="Lonchera escolar translúcida con frutas frescas"
+                class="lunchbox-img theme-only-light"
+              />
             </div>
           </div>
 
