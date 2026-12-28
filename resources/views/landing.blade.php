@@ -404,9 +404,10 @@
                 </div>
                 <h3>Caja ultrarrápida con arqueo y gráficos</h3>
                 <p>
-                  Un punto de venta rápido para el mostrador: cobra directo a la
-                  billetera del estudiante o registra ventas en efectivo con
-                  cálculo automático de vuelto, comprobantes y cierre diario.
+                  Un punto de venta rápido para el mostrador: cobra con
+                  billetera prepagada, cargo a mensualidad escolar o efectivo
+                  con cálculo automático de vuelto, comprobantes y cierre
+                  diario.
                 </p>
                 <ul class="check-list">
                   <li>Gráfico interactivo de ventas y margen estimado</li>
@@ -933,6 +934,6 @@
       <span>WhatsApp</span>
     </a>
 
-    <script src="/landing/script.js?v=21"></script>
+    <script src="/landing/script.js?v=22"></script>
   </body>
 </html>

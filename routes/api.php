@@ -30,10 +30,53 @@ Route::get('/currencies', fn (Request $request) => response()->json([
     'supported' => Currency::allMeta(),
 ]));
 
-// Public auth & catalog
+// Public auth, catalog & landing demo leads
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/catalog', [CatalogController::class, 'index']);
 Route::get('/bars', [CatalogController::class, 'bars']);
+Route::post('/demo-requests', function (Request $request) {
+    $validated = $request->validate([
+        'schoolName' => ['required', 'string', 'min:2', 'max:140'],
+        'contactName' => ['required', 'string', 'min:2', 'max:120'],
+        'contactRole' => ['nullable', 'string', 'in:concesionario,colegio,padre'],
+        'contactEmail' => ['required', 'string', 'min:5', 'max:140'],
+        'studentsCount' => ['nullable', 'integer', 'min:10', 'max:50000'],
+    ], [
+        'schoolName.required' => 'Ingresa el nombre del colegio o bar.',
+        'contactName.required' => 'Ingresa tu nombre de contacto.',
+        'contactEmail.required' => 'Ingresa un correo o número de WhatsApp.',
+        'contactEmail.min' => 'Ingresa un correo o WhatsApp válido.',
+    ]);
+
+    $id = null;
+    if (\Illuminate\Support\Facades\Schema::hasTable('demo_requests')) {
+        $id = \Illuminate\Support\Facades\DB::table('demo_requests')->insertGetId([
+            'school_name' => trim($validated['schoolName']),
+            'contact_name' => trim($validated['contactName']),
+            'contact_role' => $validated['contactRole'] ?? 'concesionario',
+            'contact_info' => trim($validated['contactEmail']),
+            'students_count' => $validated['studentsCount'] ?? null,
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    \Illuminate\Support\Facades\Log::info('Nueva solicitud de demo Mi Lonchera', [
+        'id' => $id,
+        'school' => $validated['schoolName'],
+        'contact' => $validated['contactName'],
+        'role' => $validated['contactRole'] ?? 'concesionario',
+        'info' => $validated['contactEmail'],
+        'students' => $validated['studentsCount'] ?? null,
+    ]);
+
+    return response()->json([
+        'ok' => true,
+        'id' => $id,
+        'message' => 'Solicitud registrada correctamente.',
+    ], 201);
+});
 
 // Protected endpoints (Bearer token)
 Route::middleware('api.token')->group(function () {

@@ -568,19 +568,22 @@
     });
   }
 
-  /* ---------- Pilot Request Form ---------- */
+  /* ---------- Demo Request Form (Real API POST /api/demo-requests) ---------- */
   const pilotForm = document.getElementById("pilotForm");
   const formError = document.getElementById("formError");
   const formSuccess = document.getElementById("formSuccess");
   const submitBtn = document.getElementById("submitBtn");
 
-  pilotForm?.addEventListener("submit", (event) => {
+  pilotForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!(pilotForm instanceof HTMLFormElement) || !submitBtn) return;
 
     const school = pilotForm.schoolName.value.trim();
     const contact = pilotForm.contactName.value.trim();
     const email = pilotForm.contactEmail.value.trim();
+    const role = pilotForm.contactRole.value || "concesionario";
+    const studentsRaw = pilotForm.studentsCount.value.trim();
+    const studentsCount = studentsRaw ? Number(studentsRaw) : null;
 
     if (!school || !contact || !email) {
       if (formError) {
@@ -588,18 +591,62 @@
           "Completa el nombre del colegio, tu nombre y un correo o WhatsApp de contacto.";
         formError.hidden = false;
       }
+      if (formSuccess) formSuccess.hidden = true;
       return;
     }
 
     if (formError) formError.hidden = true;
+    if (formSuccess) formSuccess.hidden = true;
     submitBtn.setAttribute("disabled", "true");
     submitBtn.textContent = "Enviando solicitud...";
 
-    window.setTimeout(() => {
-      submitBtn.removeAttribute("disabled");
-      submitBtn.textContent = "Solicitar demostración";
+    try {
+      const response = await fetch("/api/demo-requests", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          schoolName: school,
+          contactName: contact,
+          contactRole: role,
+          contactEmail: email,
+          studentsCount:
+            studentsCount && Number.isFinite(studentsCount)
+              ? studentsCount
+              : null,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const firstFieldError =
+          payload?.errors && typeof payload.errors === "object"
+            ? Object.values(payload.errors).flat()[0]
+            : null;
+        throw new Error(
+          firstFieldError ||
+            payload?.message ||
+            "No pudimos registrar tu solicitud. Intenta nuevamente o escríbenos por WhatsApp."
+        );
+      }
+
       if (formSuccess) formSuccess.hidden = false;
       pilotForm.reset();
-    }, 600);
+      if (roleOptions[0]) selectRoleOption(roleOptions[0]);
+    } catch (err) {
+      if (formError) {
+        formError.textContent =
+          err instanceof Error
+            ? err.message
+            : "Error de conexión. Intenta nuevamente o escríbenos por WhatsApp.";
+        formError.hidden = false;
+      }
+    } finally {
+      submitBtn.removeAttribute("disabled");
+      submitBtn.textContent = "Solicitar demostración";
+    }
   });
 })();
