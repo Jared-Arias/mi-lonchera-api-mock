@@ -150,7 +150,7 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados. · Plataforma escolar para iOS y Android.
+          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados.
         </p>
         <div class="footer-links">
           <a href="/#funciones">Funciones</a>

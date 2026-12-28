@@ -903,7 +903,7 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados. · Desarrollado en Ecuador · Diseñada considerando la LOPDP.
+          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados.
         </p>
         <div class="footer-links">
           <a href="#funciones">Funciones</a>
