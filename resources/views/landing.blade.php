@@ -76,7 +76,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=20" />
+    <link rel="stylesheet" href="/landing/styles.css?v=21" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -92,8 +92,8 @@
 
         <div class="nav-pill" id="navLinks">
           <a href="#funciones" class="is-active">Funciones</a>
-          <a href="#roles">Roles</a>
-          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#roles">Para quién</a>
+          <a href="#planes">Precios</a>
           <a href="#demo">Demo</a>
         </div>
 
@@ -199,7 +199,7 @@
               </div>
               <h1>
                 Tu Lonchera Escolar<br />
-                Sin Filas Ni Efectivo
+                Sin Filas y Menos Efectivo
               </h1>
               <div class="portal-ctas">
                 <button type="button" class="btn btn-white" id="heroEnterBtn">Ver funciones</button>
@@ -209,9 +209,10 @@
 
             <div class="portal-right" id="portalRight">
               <p>
-                Mi Lonchera conecta a padres, estudiantes y bares escolares en
-                una sola app. Pedidos anticipados con QR, billetera prepagada en
-                dólares, carnet escolar y POS rápido en tiempo real.
+                Mi Lonchera conecta a familias, bares escolares y colegios en
+                una sola plataforma. Pedidos anticipados con QR, control de
+                alergias, billetera prepagada (y registro de efectivo en caja)
+                en tiempo real.
               </p>
               <button type="button" class="scroll-hint-inline" id="heroScrollHint" aria-label="Entrar a la siguiente escena">
                 <span>Desliza para entrar</span>
@@ -252,9 +253,9 @@
               <div class="scene2-bottom-row">
                 <div class="scene2-bottom-left">
                   <p>
-                    Arma la lonchera desde casa o en minutos antes de salir a
-                    clase. Paga con billetera prepagada en dólares y retira en
-                    mostrador en menos de 5 segundos con QR.
+                    Arma la lonchera desde casa o antes del recreo. Paga con
+                    billetera prepagada (o efectivo en mostrador) y retira en
+                    segundos mostrando el pase o carnet QR.
                   </p>
                   <div class="scene2-actions">
                     <a class="btn btn-primary" href="#demo">Solicitar demo gratis</a>
@@ -279,24 +280,24 @@
         </div>
       </section>
 
-      <!-- LIVE METRICS BAND -->
-      <section class="metrics-band" id="metricas" aria-label="Indicadores clave">
+      <!-- KEY GUARANTEES BAND (Concrete, verifiable facts) -->
+      <section class="metrics-band" id="metricas" aria-label="Pilares de Mi Lonchera">
         <div class="container metrics-grid">
           <div class="metric-item reveal" data-delay="0">
-            <span class="metric-value" data-count-to="6" data-suffix=" roles">6 roles</span>
-            <span class="metric-label">Estudiante, Tutor, POS, Operador, Admin. Bar y Rectorado</span>
+            <span class="metric-value">3 frentes</span>
+            <span class="metric-label">Familia, Bar escolar y Colegio conectados en tiempo real</span>
           </div>
           <div class="metric-item reveal" data-delay="90">
-            <span class="metric-value" data-prefix="< " data-count-to="5" data-suffix=" seg">&lt; 5 seg</span>
-            <span class="metric-label">Entrega en mostrador escaneando pase o carnet QR</span>
+            <span class="metric-value">1 escaneo</span>
+            <span class="metric-label">Retiro y cobro ágil con pase digital o carnet QR impreso</span>
           </div>
           <div class="metric-item reveal" data-delay="180">
-            <span class="metric-value" data-count-to="100" data-suffix="%">100%</span>
-            <span class="metric-label">Control nutricional, alergias, horarios y normativa escolar</span>
+            <span class="metric-value">Trazable</span>
+            <span class="metric-label">Historial completo de consumos, alergias, recargas y cierres</span>
           </div>
           <div class="metric-item reveal" data-delay="270">
-            <span class="metric-value">USD+</span>
-            <span class="metric-label">Billetera prepagada, liquidación a bares y multimoneda</span>
+            <span class="metric-value">LOPDP</span>
+            <span class="metric-label">Datos de menores bajo consentimiento del tutor (Ecuador)</span>
           </div>
         </div>
       </section>
@@ -309,8 +310,8 @@
             <h2>Mucho más que pedir comida: tranquilidad para familias y control para el colegio.</h2>
             <p>
               Fomentamos hábitos saludables con bloqueo de alérgenos y normativa
-              nutricional institucional, mientras eliminamos las filas y el
-              efectivo en los recreos.
+              nutricional institucional, mientras reducimos el efectivo en manos
+              de los niños y ordenamos los recreos.
             </p>
           </div>
 
@@ -403,9 +404,9 @@
                 </div>
                 <h3>Caja ultrarrápida con arqueo y gráficos</h3>
                 <p>
-                  Un punto de venta completo para el concesionario: venta a
-                  consumidor final o cargo directo al estudiante, cálculo de
-                  vuelto, comprobantes y cierre diario exportable en 1 toque.
+                  Un punto de venta rápido para el mostrador: cobra directo a la
+                  billetera del estudiante o registra ventas en efectivo con
+                  cálculo automático de vuelto, comprobantes y cierre diario.
                 </p>
                 <ul class="check-list">
                   <li>Gráfico interactivo de ventas y margen estimado</li>
@@ -427,37 +428,28 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE 5-ROLE ECOSYSTEM -->
+      <!-- INTERACTIVE 3-STAKEHOLDER ECOSYSTEM (Familia, Bar, Colegio) -->
       <section class="section section-tinted" id="roles">
         <div class="container">
           <div class="section-head reveal">
-            <span class="eyebrow">Un ecosistema completo</span>
-            <h2>Una app pensada para cada persona del colegio.</h2>
+            <span class="eyebrow">Pensada para toda la comunidad</span>
+            <h2>Una solución clara para Familia, Bar y Colegio.</h2>
             <p>
-              Cambia de rol para descubrir cómo Mi Lonchera simplifica el día a
-              día de toda la comunidad educativa.
+              Sin jerga técnica innecesaria: cada grupo recibe las herramientas
+              exactas que necesita para su día a día escolar.
             </p>
           </div>
 
-          <div class="roles-switcher reveal" id="rolesSwitcher" role="tablist" aria-label="Roles de la aplicación">
+          <div class="roles-switcher reveal" id="rolesSwitcher" role="tablist" aria-label="Para quién es Mi Lonchera">
             <span class="roles-indicator" id="rolesIndicator" aria-hidden="true"></span>
-            <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role="student">
-              Estudiante
+            <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role="family">
+              Familia
             </button>
-            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="guardian">
-              Tutor / Padre
-            </button>
-            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="pos">
-              Caja POS
-            </button>
-            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="operator">
-              Operador Bar
-            </button>
-            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="admin">
-              Admin. Bar
+            <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="bar">
+              Bar escolar
             </button>
             <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="school">
-              Rectorado
+              Colegio
             </button>
           </div>
 
@@ -466,32 +458,33 @@
               <img
                 id="roleImage"
                 src="/media/showcase-menu.jpg"
-                alt="Vista de Estudiante en Mi Lonchera"
+                alt="Experiencia para Familias en Mi Lonchera"
                 draggable="false"
               />
             </div>
             <div class="role-content" id="roleContent">
-              <span class="bento-tag tag-leaf" id="roleTag">Experiencia Estudiante</span>
-              <h3 id="roleTitle">Pide tu recreo en segundos y retira sin hacer fila</h3>
+              <span class="bento-tag tag-leaf" id="roleTag">Padres y Estudiantes</span>
+              <h3 id="roleTitle">Alimentación saludable, control diario y retiro sin filas</h3>
               <p id="roleDesc">
-                Explora combos del día, guarda tus comidas favoritas, filtra
-                según tu saldo disponible y muestra tu pase QR animado en el
-                mostrador.
+                Los padres recargan la billetera escolar, fijan topes diarios,
+                bloquean alérgenos y pueden dejar la pre-orden lista desde casa.
+                Los estudiantes retiran con su pase QR o carnet impreso sin
+                necesitar celular.
               </p>
               <div class="role-kpis" id="roleKpis">
                 <div class="role-kpi">
-                  <strong>&lt; 5 seg</strong>
-                  <span>Retiro con QR</span>
+                  <strong>$0</strong>
+                  <span>App gratuita para familias</span>
                 </div>
                 <div class="role-kpi">
-                  <strong>1 toque</strong>
-                  <span>Repetir pedido</span>
+                  <strong>Carnet QR</strong>
+                  <span>Funciona sin celular</span>
                 </div>
               </div>
               <ul class="check-list" id="roleBullets">
-                <li>Menú visual con sugeridos, favoritos y combos del día</li>
-                <li>Línea de tiempo en vivo hasta que el pedido esté listo</li>
-                <li>Carnet QR digital y repetición de último pedido en 1 toque</li>
+                <li>Menú saludable con combos del día, favoritos y filtros de saldo</li>
+                <li>Bloqueo de alergias, horarios permitidos y alertas en cada compra</li>
+                <li>Consentimiento del representante y privacidad de menores (LOPDP)</li>
               </ul>
             </div>
           </div>
@@ -644,6 +637,98 @@
                   descuenta automáticamente y el reporte del día queda listo.
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSPARENT PRICING & LOPDP TRUST -->
+      <section class="section section-tinted" id="planes">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Precios transparentes · Sin sorpresas</span>
+            <h2>Quién paga y cuánto cuesta implementar Mi Lonchera.</h2>
+            <p>
+              Las familias usan la app gratis. La suscripción la cubre el bar
+              escolar o la institución educativa, sin comisiones por cada snack.
+            </p>
+          </div>
+
+          <div class="pricing-grid">
+            <div class="pricing-col reveal" data-delay="0">
+              <span class="bento-tag tag-leaf">Para Familias</span>
+              <h3>Padres y Estudiantes</h3>
+              <div class="pricing-amount">
+                <strong>$0</strong>
+                <span>/ siempre gratis</span>
+              </div>
+              <p>
+                Uso completo para padres y estudiantes sin costos de suscripción
+                ni recargos ocultos en cada compra.
+              </p>
+              <ul class="check-list">
+                <li>Pedidos anticipados, favoritos y carnet QR escolar</li>
+                <li>Topes diarios, horarios permitidos y bloqueo de alergias</li>
+                <li>Historial de consumos y alertas de saldo en tiempo real</li>
+              </ul>
+            </div>
+
+            <div class="pricing-col pricing-featured reveal" data-delay="90">
+              <span class="bento-tag tag-emerald">Más elegido · Bar Escolar</span>
+              <h3>Plan Bar Concesionario</h3>
+              <div class="pricing-amount">
+                <strong>$49</strong>
+                <span>/ mes por bar</span>
+              </div>
+              <p>
+                Tarifa mensual fija para operar un bar escolar completo sin
+                perder margen por comisiones en tickets pequeños.
+              </p>
+              <ul class="check-list">
+                <li>Cola de cocina en tiempo real y entrega con escáner QR</li>
+                <li>Caja POS (billetera prepagada y efectivo con vuelto)</li>
+                <li>Catálogo, inventario, arqueo diario y reportes de margen</li>
+              </ul>
+            </div>
+
+            <div class="pricing-col reveal" data-delay="180">
+              <span class="bento-tag tag-honey">Institucional · Multi-bar</span>
+              <h3>Plan Colegio / Rectorado</h3>
+              <div class="pricing-amount">
+                <strong>A medida</strong>
+                <span>/ según matrícula</span>
+              </div>
+              <p>
+                Para colegios con varios bares que buscan control nutricional,
+                horarios oficiales y conciliación financiera centralizada.
+              </p>
+              <ul class="check-list">
+                <li>Gestión multi-bar, credenciales de personal y pausa global</li>
+                <li>Carga masiva CSV de alumnos y tutores + carnets QR</li>
+                <li>Liquidación mensual por bar y soporte prioritario</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Honest Trust, Founding Schools Program & LOPDP Compliance -->
+          <div class="trust-strip reveal">
+            <div class="trust-item">
+              <span class="trust-label">Cumplimiento LOPDP · Ecuador</span>
+              <h4>Datos de menores bajo consentimiento del representante</h4>
+              <p>
+                Las cuentas de estudiantes, alergias y consumos solo operan bajo
+                autorización del tutor o del colegio, con derecho de acceso y
+                eliminación definitiva. <a href="/privacidad">Leer Política de Privacidad →</a>
+              </p>
+            </div>
+            <div class="trust-item">
+              <span class="trust-label">Programa Colegios Fundadores 2026</span>
+              <h4>30 días de piloto guiado y acompañamiento directo</h4>
+              <p>
+                Desarrollado en Ecuador para colegios de Latinoamérica. Estamos
+                abriendo cupos para colegios fundadores con puesta en marcha
+                asistida, capacitación al bar y soporte directo por WhatsApp.
+              </p>
             </div>
           </div>
         </div>
@@ -821,11 +906,12 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          Buena comida, mejores días · Plataforma escolar para iOS y Android.
+          Mi Lonchera · Desarrollado en Ecuador para colegios de Latinoamérica · Cumplimiento LOPDP.
         </p>
         <div class="footer-links">
           <a href="#funciones">Funciones</a>
-          <a href="#roles">Roles</a>
+          <a href="#roles">Para quién</a>
+          <a href="#planes">Precios</a>
           <a href="/privacidad">Privacidad</a>
           <a href="/terminos">Términos</a>
           <a href="#demo">Contacto</a>
@@ -847,6 +933,6 @@
       <span>WhatsApp</span>
     </a>
 
-    <script src="/landing/script.js?v=20"></script>
+    <script src="/landing/script.js?v=21"></script>
   </body>
 </html>

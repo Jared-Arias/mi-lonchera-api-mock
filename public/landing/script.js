@@ -298,102 +298,54 @@
     });
   }
 
-  /* ---------- Interactive 5-Role Switcher (Sliding Pill + Crossfade) ---------- */
+  /* ---------- Interactive 3-Stakeholder Switcher (Familia, Bar, Colegio) ---------- */
   const ROLES = {
-    student: {
-      tag: "Experiencia Estudiante",
+    family: {
+      tag: "Padres y Estudiantes",
       tagClass: "tag-leaf",
-      title: "Pide tu recreo en segundos y retira sin hacer fila",
-      desc: "Explora combos del día, guarda tus comidas favoritas, filtra según tu saldo disponible y muestra tu pase QR animado en el mostrador.",
+      title: "Alimentación saludable, control diario y retiro sin filas",
+      desc: "Los padres recargan la billetera escolar, fijan topes diarios, bloquean alérgenos y pueden dejar la pre-orden lista desde casa. Los estudiantes retiran con su pase QR o carnet impreso sin necesitar celular.",
       image: "/media/showcase-menu.jpg",
       kpis: [
-        { value: "< 5 seg", label: "Retiro con QR" },
-        { value: "1 toque", label: "Repetir pedido" },
+        { value: "$0", label: "App gratuita para familias" },
+        { value: "Carnet QR", label: "Funciona sin celular" },
       ],
       bullets: [
-        "Menú visual con sugeridos, favoritos y combos del día",
-        "Línea de tiempo en vivo hasta que el pedido esté listo",
-        "Carnet QR digital y repetición de último pedido en 1 toque",
+        "Menú saludable con combos del día, favoritos y filtros de saldo",
+        "Bloqueo de alergias, horarios permitidos y alertas en cada compra",
+        "Consentimiento del representante y privacidad de menores (LOPDP)",
       ],
     },
-    guardian: {
-      tag: "Control Familiar · Tutor",
+    bar: {
+      tag: "Bar Escolar · Caja, Cocina y Gestión",
       tagClass: "tag-emerald",
-      title: "Tranquilidad total sobre lo que comen y gastan tus hijos",
-      desc: "Administra la billetera escolar desde tu teléfono, define topes diarios, horarios permitidos y haz pre-órdenes para hijos pequeños sin celular.",
-      image: "/media/showcase-guardian.jpg",
-      kpis: [
-        { value: "100%", label: "Control de alergias" },
-        { value: "En vivo", label: "Alertas de saldo" },
-      ],
-      bullets: [
-        "Gráfico interactivo de consumos y resumen nutricional por categoría",
-        "Bloqueo de alergias y alimentos restringidos en el bar",
-        "Pre-orden del tutor, historial de recargas y alertas de saldo bajo",
-      ],
-    },
-    pos: {
-      tag: "Terminal Caja POS",
-      tagClass: "tag-leaf",
-      title: "Cobra en segundos a consumidor final o a la cuenta del alumno",
-      desc: "Diseñado para horas pico de recreo: catálogo táctil, selector buscable de estudiantes, escaneo de carnet QR, vuelto automático y cierre diario.",
+      title: "Atiende recreos pico en segundos y cuadra caja sin errores",
+      desc: "Centraliza pedidos anticipados de la app y ventas en mostrador en una sola terminal. Cobra con billetera prepagada o efectivo con cálculo de vuelto, controla inventario y exporta tu cierre diario.",
       image: "/media/showcase-pos.jpg",
       kpis: [
-        { value: "2 toques", label: "Cobro en mostrador" },
-        { value: "USD+", label: "Arqueo exportable" },
+        { value: "1 escaneo", label: "Entrega y cobro QR" },
+        { value: "Caja + App", label: "Un solo cierre diario" },
       ],
       bullets: [
-        "Escáner de carnet QR escolar para cobrar sin buscar nombres",
-        "Gráfico financiero interactivo, margen estimado y arqueo exportable",
-        "Validación de entregas QR y comprobantes del turno",
-      ],
-    },
-    operator: {
-      tag: "Operación de Cocina & Barra",
-      tagClass: "tag-honey",
-      title: "Cola de pedidos en tiempo real y entrega en 1 toque",
-      desc: "Recibe pedidos al instante por WebSockets, actualiza el estado de preparación, controla stock de agotados y entrega escaneando el QR.",
-      image: "/media/showcase-qr.jpg",
-      kpis: [
-        { value: "WebSockets", label: "Cola en tiempo real" },
-        { value: "1 toque", label: "Validación QR" },
-      ],
-      bullets: [
-        "Bandeja en vivo separada por Pendientes, En preparación y Listos",
-        "Escáner QR con linterna y lista rápida de entrega en mostrador",
-        "Interruptor instantáneo para marcar productos agotados",
-      ],
-    },
-    admin: {
-      tag: "Administración del Bar",
-      tagClass: "tag-emerald",
-      title: "Control total de catálogo, ingresos y operación diaria",
-      desc: "Supervisa ventas en efectivo y mensualidad, abre o cierra el bar, edita precios en multimoneda y exporta el reporte diario al instante.",
-      image: "/media/showcase-admin.jpg",
-      kpis: [
-        { value: "360°", label: "Finanzas y margen" },
-        { value: "1 clic", label: "Reporte diario" },
-      ],
-      bullets: [
-        "KPIs de facturación, top productos más vendidos y anulaciones",
-        "Edición rápida de catálogo, precios e inventario en dólares",
-        "Exportación del reporte diario lista para compartir",
+        "Cola de cocina en tiempo real separada por estado de preparación",
+        "Terminal POS con billetera estudiantil, efectivo con vuelto y recibos",
+        "Gráfico interactivo de ingresos, margen estimado y control de agotados",
       ],
     },
     school: {
-      tag: "Rectorado · Admin. Colegio",
-      tagClass: "tag-leaf",
-      title: "Gobierno multi-bar, normativa nutricional y liquidación en vivo",
-      desc: "Administra todos los bares del colegio, importa cursos completos por CSV con sus tutores, fija horarios de recreo y controla la liquidación financiera.",
+      tag: "Colegio · Rectorado y Secretaría",
+      tagClass: "tag-honey",
+      title: "Gobierno multi-bar, normativa nutricional y liquidación exacta",
+      desc: "Supervisa todos los bares del establecimiento, carga cursos completos por CSV con sus tutores, fija los horarios oficiales de recreo y controla cuánto transferir a cada bar por mensualidad.",
       image: "/media/showcase-admin.jpg",
       kpis: [
-        { value: "Multi-bar", label: "Liquidación exacta" },
+        { value: "Multi-bar", label: "Liquidación por bar" },
         { value: "CSV", label: "Carga masiva alumnos" },
       ],
       bullets: [
-        "Creación de bares escolares y credenciales de personal con revocación",
+        "Creación de bares y gestión de credenciales con revocación inmediata",
         "Horarios oficiales de recreo, normativa nutricional y comunicados",
-        "Reportes consolidados, liquidación por bar y pausa global de emergencia",
+        "Reportes institucionales, emisión de carnets QR y pausa global",
       ],
     },
   };
