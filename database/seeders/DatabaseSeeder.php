@@ -14,10 +14,37 @@ class DatabaseSeeder extends Seeder
     {
         $password = Hash::make('123456');
 
+        // Institution (3FN multi-tenant root)
+        DB::table('institutions')->upsert([
+            [
+                'id' => 'demo-school',
+                'name' => 'Colegio Mi Lonchera',
+                'ruc' => null,
+                'address' => 'Ecuador',
+                'currency_code' => 'USD',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ], ['id'], ['name', 'currency_code', 'is_active', 'updated_at']);
+
+        // Default Recess Slots (1FN)
+        foreach ([
+            ['code' => 'asap', 'label' => 'Lo antes posible', 'start_time' => null, 'end_time' => null],
+            ['code' => 'recreo', 'label' => 'Recreo 10:30', 'start_time' => '10:30', 'end_time' => '11:00'],
+            ['code' => 'almuerzo', 'label' => 'Almuerzo 12:45', 'start_time' => '12:45', 'end_time' => '13:30'],
+        ] as $slot) {
+            DB::table('recess_slots')->updateOrInsert(
+                ['institution_id' => 'demo-school', 'code' => $slot['code']],
+                [...$slot, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]
+            );
+        }
+
         // Bars
         DB::table('bars')->upsert([
             [
                 'id' => 'bar-central',
+                'institution_id' => 'demo-school',
                 'name' => 'Bar central',
                 'currency_code' => 'USD',
                 'is_open' => true,
@@ -27,6 +54,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id' => 'bar-primaria',
+                'institution_id' => 'demo-school',
                 'name' => 'Bar primaria',
                 'currency_code' => 'USD',
                 'is_open' => true,
@@ -34,7 +62,7 @@ class DatabaseSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-        ], ['id'], ['name', 'currency_code', 'is_open', 'next_pickup_slot_label', 'updated_at']);
+        ], ['id'], ['institution_id', 'name', 'currency_code', 'is_open', 'next_pickup_slot_label', 'updated_at']);
 
         // Guardian
         $guardian = User::updateOrCreate(
@@ -94,6 +122,9 @@ class DatabaseSeeder extends Seeder
                 'api_token' => 'ml-demo-sofia-token',
             ]
         );
+
+        $student1->syncNormalizedStudentData($guardian->id);
+        $student2->syncNormalizedStudentData($guardian->id);
 
         // Staff roles
         User::updateOrCreate(

@@ -461,7 +461,8 @@ class SchoolAdminController extends Controller
 
         $tempPassword = 'ML-' . rand(1000, 9999);
         $user->password = Hash::make($tempPassword);
-        // Revoke active session token so old devices must sign in again
+        // Revoke all active Sanctum & legacy session tokens so old devices must sign in again
+        $user->tokens()->delete();
         $user->api_token = null;
         $user->save();
 
@@ -490,7 +491,8 @@ class SchoolAdminController extends Controller
 
         $user->is_active = (bool) $validated['isActive'];
         if (! $user->is_active) {
-            // Immediately revoke active session token when suspended
+            // Immediately revoke all active Sanctum & legacy session tokens when suspended
+            $user->tokens()->delete();
             $user->api_token = null;
         }
         $user->save();
@@ -619,6 +621,7 @@ class SchoolAdminController extends Controller
 
         $tempPassword = 'ML-' . rand(1000, 9999);
         $user->password = Hash::make($tempPassword);
+        $user->tokens()->delete();
         $user->api_token = null;
         $user->save();
 

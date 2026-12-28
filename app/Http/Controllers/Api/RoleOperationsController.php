@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ConsentLogger;
 use App\Support\Currency;
+use App\Support\PushNotificationService;
 use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -158,7 +160,12 @@ class RoleOperationsController extends Controller
         $currency = Currency::active($request);
         /** @var User|null $guardian */
         $guardian = $request->user();
-        $child = User::where('id', $childId)->where('role', 'student')->first();
+        $institutionId = $guardian?->institution_id ?: 'demo-school';
+
+        $child = User::where('id', $childId)
+            ->where('role', 'student')
+            ->where('institution_id', $institutionId)
+            ->first();
 
         if (! $child) {
             return response()->json(['error' => 'Estudiante no encontrado.'], 404);
@@ -172,18 +179,31 @@ class RoleOperationsController extends Controller
         $amountBase = Currency::convertToBase((float) $validated['amount'], $currency);
         $child->available_balance = round((float) $child->available_balance + $amountBase, 2);
         $child->save();
+        $child->syncNormalizedStudentData($guardian?->id);
 
         DB::table('wallet_transactions')->insert([
+            'institution_id' => $institutionId,
             'student_id' => $child->id,
             'student_name' => $child->name,
             'guardian_id' => $guardian?->id,
             'type' => 'topup',
             'amount' => $amountBase,
+            'balance_after' => $child->available_balance,
             'currency_code' => 'USD',
             'note' => $validated['note'] ?? 'Recarga desde panel familiar',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        ConsentLogger::record(
+            institutionId: $institutionId,
+            guardianId: $guardian?->id,
+            studentId: $child->id,
+            action: 'balance_topup',
+            scope: 'wallet',
+            details: ['amountUsd' => $amountBase, 'balanceAfterUsd' => $child->available_balance],
+            request: $request,
+        );
 
         $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
 
@@ -210,7 +230,14 @@ class RoleOperationsController extends Controller
     public function updateChildControls(Request $request, int $childId): JsonResponse
     {
         $currency = Currency::active($request);
-        $child = User::where('id', $childId)->where('role', 'student')->first();
+        /** @var User|null $guardian */
+        $guardian = $request->user();
+        $institutionId = $guardian?->institution_id ?: 'demo-school';
+
+        $child = User::where('id', $childId)
+            ->where('role', 'student')
+            ->where('institution_id', $institutionId)
+            ->first();
 
         if (! $child) {
             return response()->json(['error' => 'Estudiante no encontrado.'], 404);
@@ -224,6 +251,8 @@ class RoleOperationsController extends Controller
             'lowBalanceThreshold' => ['sometimes', 'numeric', 'min:0', 'max:'.$currency['max_amount']],
             'notifyOnPurchase' => ['sometimes', 'boolean'],
         ]);
+
+        $previousStatus = $child->purchase_status;
 
         if (array_key_exists('dailyLimit', $validated)) {
             $child->daily_limit = Currency::convertToBase((float) $validated['dailyLimit'], $currency);
@@ -245,6 +274,52 @@ class RoleOperationsController extends Controller
         }
 
         $child->save();
+        $child->syncNormalizedStudentData($guardian?->id);
+
+        // LOPDP Ecuador Audit Trail
+        if (array_key_exists('restrictions', $validated)) {
+            ConsentLogger::record(
+                institutionId: $institutionId,
+                guardianId: $guardian?->id,
+                studentId: $child->id,
+                action: 'allergies_updated',
+                scope: 'minor_health_allergies',
+                details: ['restrictions' => $child->restrictions ?? []],
+                request: $request,
+            );
+        }
+        if (array_key_exists('purchaseStatus', $validated) && $validated['purchaseStatus'] !== $previousStatus) {
+            ConsentLogger::record(
+                institutionId: $institutionId,
+                guardianId: $guardian?->id,
+                studentId: $child->id,
+                action: $validated['purchaseStatus'] === 'enabled' ? 'carnet_resumed' : 'carnet_paused',
+                scope: 'carnet_security',
+                details: ['from' => $previousStatus, 'to' => $validated['purchaseStatus']],
+                request: $request,
+            );
+        }
+        if (
+            array_key_exists('dailyLimit', $validated)
+            || array_key_exists('allowedSlots', $validated)
+            || array_key_exists('lowBalanceThreshold', $validated)
+            || array_key_exists('notifyOnPurchase', $validated)
+        ) {
+            ConsentLogger::record(
+                institutionId: $institutionId,
+                guardianId: $guardian?->id,
+                studentId: $child->id,
+                action: 'controls_updated',
+                scope: 'minor_controls',
+                details: [
+                    'dailyLimit' => $child->daily_limit,
+                    'allowedSlots' => $child->allowed_slots,
+                    'lowBalanceThreshold' => $child->low_balance_threshold,
+                    'notifyOnPurchase' => $child->notify_on_purchase,
+                ],
+                request: $request,
+            );
+        }
 
         $convertedLimit = Currency::convertFromBase((float) $child->daily_limit, $currency);
         $convertedBalance = Currency::convertFromBase((float) $child->available_balance, $currency);
@@ -771,8 +846,13 @@ class RoleOperationsController extends Controller
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1', 'max:50'],
         ]);
 
+        $cashier = $request->user();
+        $institutionId = $cashier?->institution_id ?: 'demo-school';
+
         $student = isset($validated['studentId'])
-            ? User::find($validated['studentId'])
+            ? User::where('id', $validated['studentId'])
+                ->where('institution_id', $institutionId)
+                ->first()
             : null;
 
         $paymentMethod = $validated['paymentMethod'] ?? 'cash';
@@ -849,6 +929,8 @@ class RoleOperationsController extends Controller
 
         DB::transaction(function () use (
             $code,
+            $institutionId,
+            $cashier,
             $student,
             $totalAmountBase,
             $totalQuantity,
@@ -856,10 +938,12 @@ class RoleOperationsController extends Controller
             $lineItems
         ) {
             $orderId = DB::table('orders')->insertGetId([
+                'institution_id' => $institutionId,
                 'code' => $code,
-                'bar_id' => 'bar-central',
+                'bar_id' => $cashier?->bar_id ?: 'bar-central',
                 'bar_name' => 'Bar central',
                 'student_id' => $student?->id,
+                'cashier_id' => $cashier?->id,
                 'student_name' => $student?->name ?? 'Venta presencial',
                 'status' => 'delivered',
                 'total_amount' => $totalAmountBase,
@@ -886,8 +970,34 @@ class RoleOperationsController extends Controller
             if ($paymentMethod === 'monthly_charge' && $student) {
                 $student->available_balance = round(max(0, (float) $student->available_balance - $totalAmountBase), 2);
                 $student->save();
+                $student->syncNormalizedStudentData();
+
+                DB::table('wallet_transactions')->insert([
+                    'institution_id' => $institutionId,
+                    'student_id' => $student->id,
+                    'student_name' => $student->name,
+                    'guardian_id' => $student->guardian_id,
+                    'order_id' => $orderId,
+                    'type' => 'purchase',
+                    'amount' => -$totalAmountBase,
+                    'balance_after' => $student->available_balance,
+                    'currency_code' => 'USD',
+                    'note' => "Venta POS #{$code}",
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
             }
         });
+
+        if ($student && $student->guardian_id && ($student->notify_on_purchase ?? true)) {
+            $displayAmount = Currency::format($totalAmountDisplay, $currency);
+            PushNotificationService::sendToUser(
+                (int) $student->guardian_id,
+                "Consumo en bar — {$student->name}",
+                "Ticket #{$code} por {$displayAmount}.",
+                ['type' => 'pos_purchase', 'orderCode' => $code, 'studentId' => (string) $student->id]
+            );
+        }
 
         RealtimeBroadcaster::emit('orders', 'pos_sale', [
             'code' => $code,

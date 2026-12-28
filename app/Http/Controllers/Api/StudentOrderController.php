@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Currency;
+use App\Support\PushNotificationService;
 use App\Support\RealtimeBroadcaster;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,8 +96,13 @@ class StudentOrderController extends Controller
         $pickupLabel = self::PICKUP_LABELS[$pickupSlot] ?? 'Lo antes posible';
         $paymentMethod = $validated['paymentMethod'] ?? 'cash';
 
+        $institutionId = $user->institution_id ?: 'demo-school';
         $productIds = collect($validated['items'])->pluck('productId')->unique()->values();
-        $products = DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id');
+        $products = DB::table('products')
+            ->where('institution_id', $institutionId)
+            ->whereIn('id', $productIds)
+            ->get()
+            ->keyBy('id');
 
         $totalAmount = 0.0;
         $totalQuantity = 0;
@@ -136,6 +142,7 @@ class StudentOrderController extends Controller
 
         $orderId = DB::transaction(function () use (
             $user,
+            $institutionId,
             $code,
             $qrToken,
             $totalAmount,
@@ -146,6 +153,7 @@ class StudentOrderController extends Controller
             $lineItems
         ) {
             $id = DB::table('orders')->insertGetId([
+                'institution_id' => $institutionId,
                 'code' => $code,
                 'bar_id' => 'bar-central',
                 'bar_name' => 'Bar central',
@@ -176,10 +184,50 @@ class StudentOrderController extends Controller
             if ($paymentMethod === 'monthly_charge') {
                 $user->available_balance = round(max(0, (float) $user->available_balance - $totalAmount), 2);
                 $user->save();
+                $user->syncNormalizedStudentData();
+
+                DB::table('wallet_transactions')->insert([
+                    'institution_id' => $institutionId,
+                    'student_id' => $user->id,
+                    'student_name' => $user->name,
+                    'guardian_id' => $user->guardian_id,
+                    'order_id' => $id,
+                    'type' => 'purchase',
+                    'amount' => -$totalAmount,
+                    'balance_after' => $user->available_balance,
+                    'currency_code' => 'USD',
+                    'note' => "Pedido #{$code}",
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
             }
 
             return $id;
         });
+
+        // Notify guardian via Push if enabled or low balance reached
+        if ($user->guardian_id && ($user->notify_on_purchase ?? true)) {
+            $displayAmount = Currency::format(Currency::convertFromBase($totalAmount, $currency), $currency);
+            PushNotificationService::sendToUser(
+                (int) $user->guardian_id,
+                "Compra de {$user->name}",
+                "Pedido #{$code} por {$displayAmount} ({$pickupLabel}).",
+                ['type' => 'student_purchase', 'orderCode' => $code, 'studentId' => (string) $user->id]
+            );
+        }
+        if (
+            $paymentMethod === 'monthly_charge'
+            && $user->guardian_id
+            && (float) $user->available_balance <= (float) ($user->low_balance_threshold ?? 5.0)
+        ) {
+            $balDisplay = Currency::format(Currency::convertFromBase((float) $user->available_balance, $currency), $currency);
+            PushNotificationService::sendToUser(
+                (int) $user->guardian_id,
+                "Saldo bajo — {$user->name}",
+                "El saldo disponible bajó a {$balDisplay}. Recarga cuando gustes desde Mi Lonchera.",
+                ['type' => 'low_balance', 'studentId' => (string) $user->id]
+            );
+        }
 
         $order = DB::table('orders')->where('id', $orderId)->first();
 
@@ -200,8 +248,13 @@ class StudentOrderController extends Controller
 
     public function show(Request $request, string $code): JsonResponse
     {
+        /** @var User $user */
+        $user = $request->user();
         $currency = Currency::active($request);
-        $order = DB::table('orders')->where('code', $code)->first();
+        $order = DB::table('orders')
+            ->where('code', $code)
+            ->where('student_id', $user->id)
+            ->first();
 
         if (! $order) {
             return response()->json(['error' => 'Orden no encontrada.'], 404);

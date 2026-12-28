@@ -8,15 +8,15 @@ use App\Support\Currency;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'identifier' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'identifier' => ['required', 'string', 'max:140'],
+            'password' => ['required', 'string', 'max:120'],
+            'deviceName' => ['nullable', 'string', 'max:80'],
         ]);
 
         $identifier = strtolower(trim($validated['identifier']));
@@ -45,7 +45,7 @@ class AuthController extends Controller
 
         if (! $user) {
             return response()->json([
-                'error' => 'Usuario no encontrado. Usa: estudiante, sofia, tutor, cajero, operador, admin o colegio.',
+                'error' => 'Credenciales inválidas. Verifica tu usuario y contraseña.',
             ], 401);
         }
 
@@ -56,10 +56,8 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // In mock mode, accept either the real hashed password OR any password for quick QA
-        $passwordValid = Hash::check($validated['password'], $user->password)
-            || app()->environment('local', 'testing')
-            || config('app.mock_allow_any_password', true);
+        $allowAnyPassword = filter_var(env('MOCK_ALLOW_ANY_PASSWORD', false), FILTER_VALIDATE_BOOLEAN);
+        $passwordValid = Hash::check($validated['password'], $user->password) || $allowAnyPassword;
 
         if (! $passwordValid) {
             return response()->json([
@@ -67,15 +65,20 @@ class AuthController extends Controller
             ], 401);
         }
 
-        if (! $user->api_token) {
-            $user->api_token = 'ml-'.Str::random(40);
-            $user->save();
-        }
+        // Issue a real Sanctum hashed personal access token with 30-day expiration
+        $deviceName = trim((string) ($validated['deviceName'] ?? $request->userAgent() ?? 'mobile-app'));
+        $tokenTtlDays = max(1, (int) env('SANCTUM_TOKEN_TTL_DAYS', 30));
+        $newToken = $user->createToken(
+            mb_substr($deviceName, 0, 80),
+            ['role:'.$user->role],
+            now()->addDays($tokenTtlDays)
+        );
 
         $currency = Currency::active($request);
 
         return response()->json([
-            'token' => $user->api_token,
+            'token' => $newToken->plainTextToken,
+            'expiresAt' => $newToken->accessToken->expires_at?->toIso8601String(),
             'currency' => Currency::meta($currency),
             'user' => $this->serializeUser($user, $currency),
         ]);
@@ -95,6 +98,14 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        /** @var User|null $user */
+        $user = $request->user();
+        $currentToken = $user?->currentAccessToken();
+
+        if ($currentToken && method_exists($currentToken, 'delete')) {
+            $currentToken->delete();
+        }
+
         return response()->json([
             'ok' => true,
             'message' => 'Sesión cerrada correctamente.',
@@ -103,6 +114,8 @@ class AuthController extends Controller
 
     private function serializeUser(User $user, array $currency): array
     {
+        $institutionName = $user->institution?->name ?? $user->institution_name;
+
         return [
             'id' => (string) $user->id,
             'name' => $user->name,
@@ -110,7 +123,8 @@ class AuthController extends Controller
             'email' => $user->email,
             'role' => $user->role,
             'institutionId' => $user->institution_id,
-            'institutionName' => $user->institution_name,
+            'institutionName' => $institutionName,
+            'barId' => $user->bar_id,
             'course' => $user->course,
             'parallel' => $user->parallel,
             'shift' => $user->shift,

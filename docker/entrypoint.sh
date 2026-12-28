@@ -18,11 +18,14 @@ if [ -z "${APP_KEY}" ] && ! grep -q "^APP_KEY=base64:" .env 2>/dev/null; then
 fi
 
 mkdir -p database storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-touch database/database.sqlite
+
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    touch "${DB_DATABASE:-database/database.sqlite}"
+fi
 
 php artisan migrate --force --no-interaction
 
-USER_COUNT=$(php -r "try { \$pdo = new PDO('sqlite:database/database.sqlite'); echo (int)\$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(); } catch (Throwable \$e) { echo 0; }")
+USER_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); try { echo (int) Illuminate\Support\Facades\DB::table('users')->count(); } catch (Throwable \$e) { echo 0; }")
 if [ "${USER_COUNT}" = "0" ]; then
     php artisan db:seed --force --no-interaction
 fi

@@ -5,11 +5,12 @@ RUN apk add --no-cache \
     supervisor \
     sqlite \
     sqlite-dev \
+    postgresql-dev \
     gettext \
     unzip \
     curl \
     oniguruma-dev \
-    && docker-php-ext-install pdo pdo_sqlite mbstring pcntl bcmath
+    && docker-php-ext-install pdo pdo_sqlite pdo_pgsql mbstring pcntl bcmath
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

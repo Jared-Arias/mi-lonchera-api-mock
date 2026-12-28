@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ConsentLog;
+use App\Models\Institution;
+use App\Models\StudentProfile;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class ProductionArchitectureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_sanctum_login_rejects_wrong_password_and_revokes_on_logout(): void
+    {
+        $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => 'wrong-password',
+        ])->assertStatus(401);
+
+        $login = $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => '123456',
+            'deviceName' => 'iPhone QA',
+        ])->assertOk();
+
+        $token = $login->json('token');
+        $this->assertNotEmpty($token);
+        $this->assertStringContainsString('|', $token);
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.role', 'guardian');
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/auth/logout')
+            ->assertOk();
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/auth/me')
+            ->assertStatus(401);
+    }
+
+    public function test_role_middleware_blocks_unauthorized_modules(): void
+    {
+        $studentToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'estudiante',
+            'password' => '123456',
+        ])->json('token');
+
+        $this->withHeader('Authorization', "Bearer {$studentToken}")
+            ->postJson('/api/pos/sales', ['totalAmount' => 2.00, 'paymentMethod' => 'cash'])
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN_ROLE');
+
+        $this->withHeader('Authorization', "Bearer {$studentToken}")
+            ->getJson('/api/school/overview')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN_ROLE');
+    }
+
+    public function test_guardian_controls_sync_3fn_tables_log_lopdp_and_block_pos_sale(): void
+    {
+        $tutorToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => '123456',
+        ])->json('token');
+
+        $cashierToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'cajero',
+            'password' => '123456',
+        ])->json('token');
+
+        $student = User::where('username', 'estudiante')->firstOrFail();
+
+        // Guardian pauses carnet & updates allergies
+        $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->patchJson("/api/guardian/students/{$student->id}/controls", [
+                'purchaseStatus' => 'paused',
+                'restrictions' => ['Maní', 'Mariscos'],
+            ])
+            ->assertOk();
+
+        // Verify 3FN tables & LOPDP audit log
+        $this->assertEquals('paused', StudentProfile::find($student->id)?->purchase_status);
+        $this->assertDatabaseHas('allergens', ['name' => 'Mariscos']);
+        $this->assertTrue(
+            ConsentLog::where('student_id', $student->id)
+                ->where('action', 'carnet_paused')
+                ->exists()
+        );
+        $this->assertTrue(
+            ConsentLog::where('student_id', $student->id)
+                ->where('action', 'allergies_updated')
+                ->exists()
+        );
+
+        // POS cannot charge paused student
+        $this->withHeader('Authorization', "Bearer {$cashierToken}")
+            ->postJson('/api/pos/sales', [
+                'studentId' => $student->id,
+                'totalAmount' => 2.00,
+                'paymentMethod' => 'monthly_charge',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PURCHASES_PAUSED');
+
+        // Re-enable and verify monthly charge deducts balance + records wallet_transactions
+        $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->patchJson("/api/guardian/students/{$student->id}/controls", [
+                'purchaseStatus' => 'enabled',
+            ])
+            ->assertOk();
+
+        $this->withHeader('Authorization', "Bearer {$cashierToken}")
+            ->postJson('/api/pos/sales', [
+                'studentId' => $student->id,
+                'totalAmount' => 2.00,
+                'paymentMethod' => 'monthly_charge',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('ok', true);
+
+        $this->assertEquals(16.50, StudentProfile::find($student->id)?->available_balance);
+        $this->assertDatabaseHas('wallet_transactions', [
+            'student_id' => $student->id,
+            'type' => 'purchase',
+            'balance_after' => 16.50,
+        ]);
+    }
+
+    public function test_multi_tenant_isolation_prevents_cross_school_access(): void
+    {
+        Institution::create([
+            'id' => 'other-school',
+            'name' => 'Colegio Externo',
+            'currency_code' => 'USD',
+            'is_active' => true,
+        ]);
+
+        $foreignStudent = User::create([
+            'name' => 'Alumno Externo',
+            'username' => 'externo1',
+            'email' => 'externo1@otros.edu',
+            'password' => Hash::make('123456'),
+            'role' => 'student',
+            'institution_id' => 'other-school',
+            'institution_name' => 'Colegio Externo',
+            'purchase_status' => 'enabled',
+            'available_balance' => 30.00,
+        ]);
+
+        $tutorToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => '123456',
+        ])->json('token');
+
+        $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->patchJson("/api/guardian/students/{$foreignStudent->id}/controls", [
+                'purchaseStatus' => 'paused',
+            ])
+            ->assertStatus(404);
+    }
+
+    public function test_device_push_token_registration_and_removal(): void
+    {
+        $tutorToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => '123456',
+        ])->json('token');
+
+        $pushToken = 'ExponentPushToken[qa-device-token-12345]';
+
+        $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->postJson('/api/devices/push-token', [
+                'token' => $pushToken,
+                'provider' => 'expo',
+                'platform' => 'ios',
+            ])
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('device_push_tokens', [
+            'token' => $pushToken,
+            'provider' => 'expo',
+            'platform' => 'ios',
+        ]);
+
+        $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->deleteJson('/api/devices/push-token', ['token' => $pushToken])
+            ->assertOk();
+
+        $this->assertEquals(0, DB::table('device_push_tokens')->where('token', $pushToken)->count());
+    }
+}
