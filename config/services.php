@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'landing' => [
+        'whatsapp' => env('LANDING_WHATSAPP_NUMBER', '593969585943'),
+    ],
+
 ];

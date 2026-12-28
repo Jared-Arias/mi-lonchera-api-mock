@@ -362,6 +362,22 @@
         "Exportación del reporte diario lista para compartir",
       ],
     },
+    school: {
+      tag: "Rectorado · Admin. Colegio",
+      tagClass: "tag-leaf",
+      title: "Gobierno multi-bar, normativa nutricional y liquidación en vivo",
+      desc: "Administra todos los bares del colegio, importa cursos completos por CSV con sus tutores, fija horarios de recreo y controla la liquidación financiera.",
+      image: "/landing/assets/showcase-admin.jpg",
+      kpis: [
+        { value: "Multi-bar", label: "Liquidación exacta" },
+        { value: "CSV", label: "Carga masiva alumnos" },
+      ],
+      bullets: [
+        "Creación de bares escolares y credenciales de personal con revocación",
+        "Horarios oficiales de recreo, normativa nutricional y comunicados",
+        "Reportes consolidados, liquidación por bar y pausa global de emergencia",
+      ],
+    },
   };
 
   const rolesSwitcher = document.getElementById("rolesSwitcher");
