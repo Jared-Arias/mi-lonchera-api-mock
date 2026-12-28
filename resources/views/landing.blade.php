@@ -76,7 +76,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=18" />
+    <link rel="stylesheet" href="/landing/styles.css?v=19" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>

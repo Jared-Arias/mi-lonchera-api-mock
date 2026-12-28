@@ -1494,26 +1494,28 @@ html[data-theme="light"] .role-visual {
 }
 
 .phone-frame {
-  border-radius: 30px;
-  padding: 7px;
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.04)
-  );
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.36);
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease;
+  border-radius: 32px;
+  padding: 8px;
+  background: linear-gradient(160deg, #222927 0%, #101413 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 22px 48px rgba(0, 0, 0, 0.42);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 280ms ease;
 }
 
 html[data-theme="light"] .phone-frame {
-  background: linear-gradient(160deg, #e7ece9, #f7f8f6);
-  box-shadow: 0 18px 36px rgba(6, 44, 37, 0.12);
+  background: linear-gradient(160deg, #272f2d 0%, #121716 100%);
+  border: 1.5px solid rgba(12, 31, 27, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 22px 46px rgba(6, 44, 37, 0.18),
+    0 6px 14px rgba(6, 44, 37, 0.1);
 }
 
 .screen-shot:hover .phone-frame {
   transform: translateY(-6px);
-  border-color: rgba(120, 189, 78, 0.55);
+  border-color: rgba(120, 189, 78, 0.6);
 }
 
 .phone-frame img {
@@ -1521,8 +1523,12 @@ html[data-theme="light"] .phone-frame {
   aspect-ratio: 9 / 19.5;
   object-fit: cover;
   object-position: top center;
-  border-radius: 23px;
+  border-radius: 24px;
   background: #0b0d0e;
+}
+
+html[data-theme="light"] .phone-frame img {
+  background: #f8f7f3;
 }
 
 .screen-shot figcaption {
