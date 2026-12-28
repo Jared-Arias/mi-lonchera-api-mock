@@ -1,13 +1,14 @@
 @php
-  $siteUrl = app()->environment('local')
-      ? rtrim(url('/'), '/')
-      : preg_replace('/^http:/', 'https:', rtrim(url('/'), '/'));
+  $rawUrl = rtrim(url('/'), '/');
+  $host = strtolower((string) parse_url($rawUrl, PHP_URL_HOST));
+  $isLocalHost = in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test');
+  $siteUrl = $isLocalHost ? $rawUrl : preg_replace('/^http:/i', 'https:', $rawUrl);
   $ogImage = $siteUrl . '/landing/assets/og-share.jpg';
   $waRaw = preg_replace('/\D+/', '', (string) config('services.landing.whatsapp', '593969585943'));
   $waNumber = str_starts_with($waRaw, '0') ? '593' . substr($waRaw, 1) : $waRaw;
   $waHref = 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hola, quiero agendar una demo de Mi Lonchera para nuestro colegio o bar escolar.');
   $seoTitle = 'Mi Lonchera — Alimentación saludable, recreos sin filas y menos efectivo';
-  $seoDescription = 'Plataforma escolar para Familia, Bar y Colegio: pedidos con QR, control de alergias, billetera prepagada, mensualidad y efectivo en caja. Cumplimiento LOPDP (Ecuador).';
+  $seoDescription = 'Plataforma escolar para Familia, Bar y Colegio: pedidos con QR, control de alergias, billetera prepagada, mensualidad y efectivo en caja. Diseñada considerando la LOPDP (Ecuador).';
 @endphp
 <!doctype html>
 <html lang="es" data-theme="dark">
@@ -199,7 +200,7 @@
               </div>
               <h1>
                 Tu Lonchera Escolar<br />
-                Sin Filas y Menos Efectivo
+                Sin Filas y con Menos Efectivo
               </h1>
               <div class="portal-ctas">
                 <button type="button" class="btn btn-white" id="heroEnterBtn">Ver funciones</button>
@@ -677,19 +678,19 @@
             </div>
 
             <div class="pricing-col pricing-featured reveal" data-delay="90">
-              <span class="bento-tag tag-emerald">Más elegido · Bar Escolar</span>
-              <h3>Plan Bar Concesionario</h3>
+              <span class="bento-tag tag-emerald">Para bares escolares</span>
+              <h3>Plan Bar Escolar</h3>
               <div class="pricing-amount">
-                <strong>$49</strong>
-                <span>/ mes por bar</span>
+                <strong>$29</strong>
+                <span>/ mes + IVA · sin contrato mínimo</span>
               </div>
               <p>
-                Tarifa mensual fija para operar un bar escolar completo sin
-                perder margen por comisiones en tickets pequeños.
+                Tarifa mensual fija y accesible por bar, sin permanencia
+                obligatoria ni comisiones por cada snack vendido.
               </p>
               <ul class="check-list">
                 <li>Cola de cocina en tiempo real y entrega con escáner QR</li>
-                <li>Caja POS (billetera prepagada y efectivo con vuelto)</li>
+                <li>Caja POS (billetera prepagada, mensualidad y efectivo con vuelto)</li>
                 <li>Catálogo, inventario, arqueo diario y reportes de margen</li>
               </ul>
             </div>
@@ -713,10 +714,10 @@
             </div>
           </div>
 
-          <!-- Honest Trust, Founding Schools Program & LOPDP Compliance -->
+          <!-- Honest Trust, Founding Schools Program & LOPDP -->
           <div class="trust-strip reveal">
             <div class="trust-item">
-              <span class="trust-label">Cumplimiento LOPDP · Ecuador</span>
+              <span class="trust-label">Diseñada considerando la LOPDP · Ecuador</span>
               <h4>Datos de menores bajo consentimiento del representante</h4>
               <p>
                 Las cuentas de estudiantes, alergias y consumos solo operan bajo
@@ -725,7 +726,7 @@
               </p>
             </div>
             <div class="trust-item">
-              <span class="trust-label">Programa Colegios Fundadores 2026</span>
+              <span class="trust-label">Programa Colegios Fundadores · Año lectivo 2027-2028</span>
               <h4>30 días de piloto guiado y acompañamiento directo</h4>
               <p>
                 Desarrollado en Ecuador para colegios de Latinoamérica. Estamos
@@ -763,8 +764,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </span>
                 <div>
-                  <strong>Listo en menos de 48 horas</strong>
-                  <span>Catálogo, horarios de recreo, roles y carnets QR a medida.</span>
+                  <strong>Puesta en marcha guiada en pocos días</strong>
+                  <span>Te acompañamos con catálogo, horarios de recreo, carga de alumnos y carnets QR.</span>
                 </div>
               </div>
             </div>
@@ -909,7 +910,7 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          Mi Lonchera · Desarrollado en Ecuador para colegios de Latinoamérica · Cumplimiento LOPDP.
+          Mi Lonchera · Desarrollado en Ecuador para colegios de Latinoamérica · Diseñada considerando la LOPDP.
         </p>
         <div class="footer-links">
           <a href="#funciones">Funciones</a>

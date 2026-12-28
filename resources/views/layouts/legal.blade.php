@@ -1,7 +1,8 @@
 @php
-  $siteUrl = app()->environment('local')
-      ? rtrim(url('/'), '/')
-      : preg_replace('/^http:/', 'https:', rtrim(url('/'), '/'));
+  $rawUrl = rtrim(url('/'), '/');
+  $host = strtolower((string) parse_url($rawUrl, PHP_URL_HOST));
+  $isLocalHost = in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test');
+  $siteUrl = $isLocalHost ? $rawUrl : preg_replace('/^http:/i', 'https:', $rawUrl);
   $canonical = $siteUrl . $pagePath;
   $ogImage = $siteUrl . '/landing/assets/og-share.jpg';
 @endphp
