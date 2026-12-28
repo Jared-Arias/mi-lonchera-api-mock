@@ -28,6 +28,8 @@ php artisan migrate --force --no-interaction
 USER_COUNT=$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); try { echo (int) Illuminate\Support\Facades\DB::table('users')->count(); } catch (Throwable \$e) { echo 0; }")
 if [ "${USER_COUNT}" = "0" ]; then
     php artisan db:seed --force --no-interaction
+else
+    php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if (! Illuminate\Support\Facades\DB::table('users')->where('role', 'super_admin')->exists()) { App\Models\User::updateOrCreate(['email' => env('SUPER_ADMIN_EMAIL', 'superadmin@milonchera.app')], ['name' => 'Administrador SaaS', 'username' => 'superadmin', 'password' => Illuminate\Support\Facades\Hash::make(env('SUPER_ADMIN_PASSWORD', 'SuperAdmin2027!')), 'role' => 'super_admin', 'institution_id' => 'demo-school', 'institution_name' => 'Mi Lonchera SaaS', 'is_active' => true]); }"
 fi
 
 php artisan config:clear --no-interaction

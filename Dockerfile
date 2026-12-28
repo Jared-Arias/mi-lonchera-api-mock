@@ -6,11 +6,13 @@ RUN apk add --no-cache \
     sqlite \
     sqlite-dev \
     postgresql-dev \
+    icu-dev \
+    libzip-dev \
     gettext \
     unzip \
     curl \
     oniguruma-dev \
-    && docker-php-ext-install pdo pdo_sqlite pdo_pgsql mbstring pcntl bcmath
+    && docker-php-ext-install pdo pdo_sqlite pdo_pgsql intl zip mbstring pcntl bcmath
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -22,6 +24,7 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --no-script
 COPY . .
 
 RUN composer dump-autoload --optimize --no-dev --no-interaction \
+    && php artisan filament:assets --no-interaction \
     && mkdir -p storage/framework/cache/data \
                 storage/framework/sessions \
                 storage/framework/views \

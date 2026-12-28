@@ -17,6 +17,8 @@ class Institution extends Model
         'ruc',
         'address',
         'currency_code',
+        'plan_type',
+        'monthly_fee',
         'is_active',
         'announcement_title',
         'announcement_body',
@@ -26,6 +28,7 @@ class Institution extends Model
     protected function casts(): array
     {
         return [
+            'monthly_fee' => 'float',
             'is_active' => 'boolean',
             'announcement_active' => 'boolean',
         ];

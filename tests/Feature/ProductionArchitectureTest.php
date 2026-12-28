@@ -203,4 +203,22 @@ class ProductionArchitectureTest extends TestCase
 
         $this->assertEquals(0, DB::table('device_push_tokens')->where('token', $pushToken)->count());
     }
+
+    public function test_filament_saas_panel_is_restricted_to_super_admin(): void
+    {
+        $this->get('/saas-admin')->assertRedirect('/saas-admin/login');
+
+        $student = User::where('role', 'student')->firstOrFail();
+        $this->actingAs($student)->get('/saas-admin')->assertForbidden();
+
+        $schoolAdmin = User::where('role', 'school_admin')->firstOrFail();
+        $this->actingAs($schoolAdmin)->get('/saas-admin')->assertForbidden();
+
+        $superAdmin = User::where('role', 'super_admin')->firstOrFail();
+        $this->actingAs($superAdmin)->get('/saas-admin')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/institutions')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/demo-requests')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/consent-logs')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/users')->assertOk();
+    }
 }

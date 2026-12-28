@@ -177,6 +177,22 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // SaaS Super Admin (Filament panel owner)
+        $superAdminEmail = env('SUPER_ADMIN_EMAIL', 'superadmin@milonchera.app');
+        $superAdminPassword = env('SUPER_ADMIN_PASSWORD', 'SuperAdmin2027!');
+        User::updateOrCreate(
+            ['email' => $superAdminEmail],
+            [
+                'name' => 'Administrador SaaS',
+                'username' => 'superadmin',
+                'password' => Hash::make($superAdminPassword),
+                'role' => 'super_admin',
+                'institution_id' => 'demo-school',
+                'institution_name' => 'Mi Lonchera SaaS',
+                'is_active' => true,
+            ]
+        );
+
         // Catalog products (base currency: USD)
         $products = [
             // Featured combo
