@@ -601,7 +601,7 @@
                     aria-expanded="false"
                     aria-controls="contactRoleListbox"
                   >
-                    <span class="custom-select-value" id="contactRoleValue">Concesionario de bar</span>
+                    <span class="custom-select-value" id="contactRoleValue">Administrador de bar</span>
                     <svg class="custom-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="m6 9 6 6 6-6" />
                     </svg>
@@ -613,7 +613,7 @@
                     aria-labelledby="contactRoleLabel"
                   >
                     <li role="option" class="custom-select-option is-selected" aria-selected="true" data-value="concesionario" tabindex="-1">
-                      <span>Concesionario de bar</span>
+                      <span>Administrador de bar</span>
                       <svg class="option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
                     </li>
                     <li role="option" class="custom-select-option" aria-selected="false" data-value="colegio" tabindex="-1">
