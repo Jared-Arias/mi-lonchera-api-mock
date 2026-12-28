@@ -264,6 +264,7 @@ class SchoolAdminController extends Controller
                 'purchaseStatus' => $s->purchase_status,
                 'dailyLimit' => Currency::convertFromBase((float) $s->daily_limit, $currency),
                 'availableBalance' => Currency::convertFromBase((float) $s->available_balance, $currency),
+                'guardianId' => $g ? (string) $g->id : null,
                 'guardianName' => $g?->name ?? 'Sin tutor asignado',
                 'guardianUsername' => $g?->username ?? null,
             ];
@@ -502,6 +503,187 @@ class SchoolAdminController extends Controller
                 'isActive' => (bool) $user->is_active,
             ],
         ]);
+    }
+
+    public function settlements(Request $request): JsonResponse
+    {
+        $currency = Currency::active($request);
+        $bars = DB::table('bars')->orderBy('name')->get();
+        $orders = DB::table('orders')->get();
+
+        $rows = $bars->map(function ($bar) use ($orders, $currency) {
+            $barOrders = $orders->where('bar_id', $bar->id);
+            $valid = $barOrders->where('status', '!=', 'cancelled');
+            $cancelled = $barOrders->where('status', 'cancelled');
+
+            $monthlyBase = (float) $valid->where('payment_method', 'monthly_charge')->sum('total_amount');
+            $cashBase = (float) $valid->where('payment_method', 'cash')->sum('total_amount');
+            $refundBase = (float) $cancelled->sum('total_amount');
+
+            return [
+                'barId' => (string) $bar->id,
+                'barName' => (string) $bar->name,
+                'isOpen' => (bool) $bar->is_open,
+                'ordersCount' => $valid->count(),
+                'monthlyTransferDue' => Currency::convertFromBase($monthlyBase, $currency),
+                'cashCollected' => Currency::convertFromBase($cashBase, $currency),
+                'grossTotal' => Currency::convertFromBase($monthlyBase + $cashBase, $currency),
+                'refundsCount' => $cancelled->count(),
+                'refundsAmount' => Currency::convertFromBase($refundBase, $currency),
+            ];
+        })->values();
+
+        return response()->json([
+            'currency' => Currency::meta($currency),
+            'totalMonthlyTransferDue' => round((float) $rows->sum('monthlyTransferDue'), 2),
+            'totalCashCollected' => round((float) $rows->sum('cashCollected'), 2),
+            'totalGross' => round((float) $rows->sum('grossTotal'), 2),
+            'bars' => $rows,
+        ]);
+    }
+
+    public function getSettings(): JsonResponse
+    {
+        $settings = $this->loadOrCreateSettings();
+
+        return response()->json([
+            'settings' => $settings,
+        ]);
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'recessSlots' => ['nullable', 'array', 'max:12'],
+            'recessSlots.*.id' => ['required', 'string', 'max:40'],
+            'recessSlots.*.label' => ['required', 'string', 'max:60'],
+            'recessSlots.*.startsAt' => ['required', 'string', 'max:10'],
+            'recessSlots.*.endsAt' => ['required', 'string', 'max:10'],
+            'recessSlots.*.enabled' => ['required', 'boolean'],
+            'blockedItems' => ['nullable', 'array', 'max:30'],
+            'blockedItems.*' => ['string', 'max:60'],
+            'announcementTitle' => ['nullable', 'string', 'max:100'],
+            'announcementBody' => ['nullable', 'string', 'max:320'],
+            'announcementActive' => ['nullable', 'boolean'],
+        ]);
+
+        $current = $this->loadOrCreateSettings();
+
+        $nextSlots = array_key_exists('recessSlots', $validated)
+            ? array_values($validated['recessSlots'])
+            : $current['recessSlots'];
+        $nextBlocked = array_key_exists('blockedItems', $validated)
+            ? array_values(array_unique(array_filter(array_map('trim', $validated['blockedItems']))))
+            : $current['blockedItems'];
+        $nextTitle = array_key_exists('announcementTitle', $validated)
+            ? trim((string) ($validated['announcementTitle'] ?? ''))
+            : $current['announcementTitle'];
+        $nextBody = array_key_exists('announcementBody', $validated)
+            ? trim((string) ($validated['announcementBody'] ?? ''))
+            : $current['announcementBody'];
+        $nextActive = array_key_exists('announcementActive', $validated)
+            ? (bool) $validated['announcementActive']
+            : $current['announcementActive'];
+
+        DB::table('school_settings')->updateOrInsert(
+            ['institution_id' => 'demo-school'],
+            [
+                'recess_slots' => json_encode($nextSlots),
+                'blocked_items' => json_encode($nextBlocked),
+                'announcement_title' => $nextTitle,
+                'announcement_body' => $nextBody,
+                'announcement_active' => $nextActive,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'ok' => true,
+            'settings' => [
+                'recessSlots' => $nextSlots,
+                'blockedItems' => $nextBlocked,
+                'announcementTitle' => $nextTitle,
+                'announcementBody' => $nextBody,
+                'announcementActive' => $nextActive,
+            ],
+        ]);
+    }
+
+    public function resetFamilyUserPassword(int $userId): JsonResponse
+    {
+        $user = User::whereIn('role', ['student', 'guardian'])->find($userId);
+        if (! $user) {
+            return response()->json(['error' => 'Usuario no encontrado.'], 404);
+        }
+
+        $tempPassword = 'ML-' . rand(1000, 9999);
+        $user->password = Hash::make($tempPassword);
+        $user->api_token = null;
+        $user->save();
+
+        return response()->json([
+            'ok' => true,
+            'user' => [
+                'id' => (string) $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'role' => $user->role,
+            ],
+            'temporaryPassword' => $tempPassword,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadOrCreateSettings(): array
+    {
+        $defaultSlots = [
+            ['id' => 'recreo-primaria', 'label' => 'Recreo Primaria', 'startsAt' => '10:00', 'endsAt' => '10:25', 'enabled' => true],
+            ['id' => 'recreo-secundaria', 'label' => 'Recreo Secundaria', 'startsAt' => '10:30', 'endsAt' => '10:55', 'enabled' => true],
+            ['id' => 'almuerzo', 'label' => 'Almuerzo Escolar', 'startsAt' => '12:45', 'endsAt' => '13:30', 'enabled' => true],
+        ];
+        $defaultBlocked = ['Bebidas energéticas', 'Gaseosas con azúcar'];
+
+        if (! \Illuminate\Support\Facades\Schema::hasTable('school_settings')) {
+            return [
+                'recessSlots' => $defaultSlots,
+                'blockedItems' => $defaultBlocked,
+                'announcementTitle' => '',
+                'announcementBody' => '',
+                'announcementActive' => false,
+            ];
+        }
+
+        $row = DB::table('school_settings')->where('institution_id', 'demo-school')->first();
+        if (! $row) {
+            DB::table('school_settings')->insert([
+                'institution_id' => 'demo-school',
+                'recess_slots' => json_encode($defaultSlots),
+                'blocked_items' => json_encode($defaultBlocked),
+                'announcement_title' => '',
+                'announcement_body' => '',
+                'announcement_active' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            return [
+                'recessSlots' => $defaultSlots,
+                'blockedItems' => $defaultBlocked,
+                'announcementTitle' => '',
+                'announcementBody' => '',
+                'announcementActive' => false,
+            ];
+        }
+
+        return [
+            'recessSlots' => json_decode((string) $row->recess_slots, true) ?: $defaultSlots,
+            'blockedItems' => json_decode((string) $row->blocked_items, true) ?: [],
+            'announcementTitle' => (string) ($row->announcement_title ?? ''),
+            'announcementBody' => (string) ($row->announcement_body ?? ''),
+            'announcementActive' => (bool) ($row->announcement_active ?? false),
+        ];
     }
 
     /**
