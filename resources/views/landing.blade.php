@@ -6,8 +6,8 @@
   $waRaw = preg_replace('/\D+/', '', (string) config('services.landing.whatsapp', '593969585943'));
   $waNumber = str_starts_with($waRaw, '0') ? '593' . substr($waRaw, 1) : $waRaw;
   $waHref = 'https://wa.me/' . $waNumber . '?text=' . rawurlencode('Hola, quiero agendar una demo de Mi Lonchera para nuestro colegio o bar escolar.');
-  $seoTitle = 'Mi Lonchera — Alimentación saludable, bar escolar sin filas y control familiar';
-  $seoDescription = 'Mejora la alimentación escolar y administra el bar sin filas: pedidos anticipados con QR, control nutricional y de alergias, billetera prepagada, carnet QR, POS y panel para rectorado.';
+  $seoTitle = 'Mi Lonchera — Alimentación saludable, recreos sin filas y menos efectivo';
+  $seoDescription = 'Plataforma escolar para Familia, Bar y Colegio: pedidos con QR, control de alergias, billetera prepagada, mensualidad y efectivo en caja. Cumplimiento LOPDP (Ecuador).';
 @endphp
 <!doctype html>
 <html lang="es" data-theme="dark">
@@ -387,11 +387,13 @@
                   <span class="bento-tag tag-honey">Sin necesidad de celular</span>
                   <span class="bento-index" aria-hidden="true">03</span>
                 </div>
-                <h3>Carnet QR para niños pequeños</h3>
+                <h3>Carnet QR seguro para niños sin celular</h3>
                 <p>
-                  ¿Colegio sin celulares? El tutor hace la pre-orden desde casa y
-                  el estudiante solo muestra su carnet QR impreso en el mostrador
-                  para cobrar o retirar.
+                  ¿Colegio sin celulares? El tutor programa la pre-orden desde
+                  casa y el estudiante solo muestra su carnet QR impreso en el
+                  mostrador para pagar o retirar. ¿Perdió el carnet? El tutor
+                  bloquea las compras al instante desde su app y el cajero
+                  verifica nombre, curso y estado activo antes de cobrar.
                 </p>
               </div>
             </article>
