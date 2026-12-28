@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\RoleOperationsController;
+use App\Http\Controllers\Api\SchoolAdminController;
 use App\Http\Controllers\Api\StudentOrderController;
 use App\Support\Currency;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ Route::get('/health', fn (Request $request) => response()->json([
         ['identifier' => 'cajero', 'password' => '123456', 'role' => 'cashier'],
         ['identifier' => 'operador', 'password' => '123456', 'role' => 'operator'],
         ['identifier' => 'admin', 'password' => '123456', 'role' => 'bar_admin'],
+        ['identifier' => 'colegio', 'password' => '123456', 'role' => 'school_admin'],
     ],
 ]));
 
@@ -64,10 +66,21 @@ Route::middleware('api.token')->group(function () {
     Route::get('/pos/tickets', [RoleOperationsController::class, 'posTickets']);
     Route::post('/pos/sales', [RoleOperationsController::class, 'posCreateSale']);
 
-    // Admin
+    // Bar Admin
     Route::get('/admin/overview', [RoleOperationsController::class, 'adminOverview']);
     Route::patch('/admin/bar/status', [RoleOperationsController::class, 'adminUpdateBarStatus']);
     Route::post('/admin/products', [RoleOperationsController::class, 'adminCreateProduct']);
     Route::patch('/admin/products/{productId}', [RoleOperationsController::class, 'adminUpdateProduct']);
     Route::post('/admin/orders/{code}/refund', [RoleOperationsController::class, 'adminRefundOrder']);
+
+    // School Admin (Rectorado / Colegio)
+    Route::get('/school/overview', [SchoolAdminController::class, 'overview']);
+    Route::get('/school/bars', [SchoolAdminController::class, 'listBars']);
+    Route::post('/school/bars', [SchoolAdminController::class, 'createBar']);
+    Route::patch('/school/bars/{barId}', [SchoolAdminController::class, 'updateBar']);
+    Route::post('/school/bars/toggle-all', [SchoolAdminController::class, 'toggleAllBars']);
+    Route::get('/school/students', [SchoolAdminController::class, 'listStudents']);
+    Route::post('/school/students', [SchoolAdminController::class, 'createStudent']);
+    Route::post('/school/students/bulk', [SchoolAdminController::class, 'bulkImportStudents']);
+    Route::patch('/school/students/{studentId}/status', [SchoolAdminController::class, 'updateStudentStatus']);
 });

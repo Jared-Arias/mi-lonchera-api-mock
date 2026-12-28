@@ -129,6 +129,17 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        User::updateOrCreate(
+            ['email' => 'colegio@milonchera.edu'],
+            [
+                'name' => 'Rectora Elena Paredes',
+                'username' => 'colegio',
+                'password' => $password,
+                'role' => 'school_admin',
+                'api_token' => 'ml-demo-school-admin-token',
+            ]
+        );
+
         // Catalog products (base currency: USD)
         $products = [
             // Featured combo

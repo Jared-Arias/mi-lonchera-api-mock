@@ -30,6 +30,12 @@ class AuthController extends Controller
             'operator' => 'operador',
             'bar' => 'admin',
             'bar_admin' => 'admin',
+            'admin-bar' => 'admin',
+            'admin_bar' => 'admin',
+            'school' => 'colegio',
+            'school_admin' => 'colegio',
+            'admin-school' => 'colegio',
+            'admin_school' => 'colegio',
         ];
         $resolvedAlias = $aliasMap[$alias] ?? $alias;
 
@@ -39,7 +45,7 @@ class AuthController extends Controller
 
         if (! $user) {
             return response()->json([
-                'error' => 'Usuario no encontrado. Usa: estudiante, sofia, tutor, cajero, operador o admin.',
+                'error' => 'Usuario no encontrado. Usa: estudiante, sofia, tutor, cajero, operador, admin o colegio.',
             ], 401);
         }
 
