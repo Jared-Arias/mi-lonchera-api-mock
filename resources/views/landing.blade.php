@@ -507,6 +507,13 @@
                 <img
                   src="/landing/assets/screen-menu.jpg?v=2"
                   alt="Captura real del Menú de hoy y Combo recreo saludable"
+                  class="theme-only-dark"
+                  loading="lazy"
+                />
+                <img
+                  src="/landing/assets/screen-menu-light.jpg"
+                  alt="Captura real del Menú de hoy y Combo recreo saludable en modo claro"
+                  class="theme-only-light"
                   loading="lazy"
                 />
               </div>
@@ -521,6 +528,13 @@
                 <img
                   src="/landing/assets/screen-controls.jpg?v=2"
                   alt="Captura real de Control parental: límites, horarios y alertas"
+                  class="theme-only-dark"
+                  loading="lazy"
+                />
+                <img
+                  src="/landing/assets/screen-controls-light.jpg"
+                  alt="Captura real de Control parental en modo claro"
+                  class="theme-only-light"
                   loading="lazy"
                 />
               </div>
@@ -535,6 +549,13 @@
                 <img
                   src="/landing/assets/screen-pos.jpg?v=2"
                   alt="Captura real de Finanzas POS con gráfica interactiva"
+                  class="theme-only-dark"
+                  loading="lazy"
+                />
+                <img
+                  src="/landing/assets/screen-pos-light.jpg"
+                  alt="Captura real de Finanzas POS en modo claro"
+                  class="theme-only-light"
                   loading="lazy"
                 />
               </div>
@@ -549,6 +570,13 @@
                 <img
                   src="/landing/assets/screen-finance.jpg?v=2"
                   alt="Captura real de Reportes y finanzas para Rectorado"
+                  class="theme-only-dark"
+                  loading="lazy"
+                />
+                <img
+                  src="/landing/assets/screen-finance-light.jpg"
+                  alt="Captura real de Reportes y finanzas para Rectorado en modo claro"
+                  class="theme-only-light"
                   loading="lazy"
                 />
               </div>
