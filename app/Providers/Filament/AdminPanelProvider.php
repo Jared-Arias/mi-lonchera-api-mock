@@ -32,7 +32,9 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->brandName('Mi Lonchera SaaS')
-            ->favicon(asset('landing/assets/logo.png'))
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon('/landing/assets/logo.png')
             ->path($path)
             ->login()
             ->colors([

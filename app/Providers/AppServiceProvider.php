@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        app()->setLocale(config('app.locale', 'es'));
+
         if (! app()->runningInConsole()) {
             $host = strtolower((string) request()->getHost());
             $isLocal = in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test');
