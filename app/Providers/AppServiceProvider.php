@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -16,6 +17,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (! app()->runningInConsole()) {
+            $host = strtolower((string) request()->getHost());
+            $isLocal = in_array($host, ['localhost', '127.0.0.1'], true) || str_ends_with($host, '.test');
+            if (! $isLocal || request()->header('X-Forwarded-Proto') === 'https') {
+                URL::forceScheme('https');
+            }
+        }
+
         RateLimiter::for('login', function (Request $request) {
             $identifier = strtolower(trim((string) $request->input('identifier', '')));
 
