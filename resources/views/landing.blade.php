@@ -505,56 +505,56 @@
             <figure class="screen-shot reveal" data-delay="0">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-menu.jpg"
-                  alt="Captura real del menú escolar y pre-orden de Mi Lonchera"
+                  src="/landing/assets/screen-menu.jpg?v=2"
+                  alt="Captura real del Menú de hoy y Combo recreo saludable"
                   loading="lazy"
                 />
               </div>
               <figcaption>
-                <strong>Menú y pre-orden</strong>
-                <span>Horarios de recreo, combos saludables y pago con saldo</span>
+                <strong>Menú saludable</strong>
+                <span>Combos del día, sugeridos populares y filtros rápidos</span>
               </figcaption>
             </figure>
 
             <figure class="screen-shot reveal" data-delay="90">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-controls.jpg"
-                  alt="Captura real de controles parentales, límites y alergias"
+                  src="/landing/assets/screen-controls.jpg?v=2"
+                  alt="Captura real de Control parental: límites, horarios y alertas"
                   loading="lazy"
                 />
               </div>
               <figcaption>
-                <strong>Salud y alergias</strong>
-                <span>Topes diarios, alertas de saldo y bloqueo de ingredientes</span>
+                <strong>Control parental</strong>
+                <span>Topes diarios, alertas de saldo y horarios permitidos</span>
               </figcaption>
             </figure>
 
             <figure class="screen-shot reveal" data-delay="180">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-pos.jpg"
-                  alt="Captura real de la Caja POS escolar"
+                  src="/landing/assets/screen-pos.jpg?v=2"
+                  alt="Captura real de Finanzas POS con gráfica interactiva"
                   loading="lazy"
                 />
               </div>
               <figcaption>
-                <strong>Caja POS escolar</strong>
-                <span>Cobro en 2 toques, validar QR y cargo al estudiante</span>
+                <strong>Finanzas POS</strong>
+                <span>Ingresos del turno, ganancia estimada y gráfico interactivo</span>
               </figcaption>
             </figure>
 
             <figure class="screen-shot reveal" data-delay="270">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-finance.jpg"
-                  alt="Captura real de Finanzas POS con gráfico interactivo"
+                  src="/landing/assets/screen-finance.jpg?v=2"
+                  alt="Captura real de Reportes y finanzas para Rectorado"
                   loading="lazy"
                 />
               </div>
               <figcaption>
-                <strong>Finanzas y cierre</strong>
-                <span>Gráfico interactivo, margen estimado y arqueo diario</span>
+                <strong>Panel de Rectorado</strong>
+                <span>Comparativa multi-bar, distribución y liquidación a bares</span>
               </figcaption>
             </figure>
           </div>
