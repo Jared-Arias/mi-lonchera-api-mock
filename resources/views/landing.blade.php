@@ -19,7 +19,7 @@
     <meta name="description" content="{{ $seoDescription }}" />
     <meta name="keywords" content="Mi Lonchera, bar escolar, lonchera escolar, pedidos anticipados colegio, billetera escolar prepagada, carnet QR estudiantes, POS bar escolar, control parental alimentación escolar" />
     <meta name="author" content="Mi Lonchera" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="{{ $siteUrl }}/" />
 
     <!-- Theme color for mobile browser bars -->
@@ -743,7 +743,7 @@
         <div class="container cta-grid">
           <div class="cta-copy reveal">
             <span class="eyebrow">Demo para colegios y bares</span>
-            <h2>Lleva Mi Lonchera a tu colegio este año lectivo.</h2>
+            <h2>Lleva Mi Lonchera a tu colegio en el año lectivo 2027-2028.</h2>
             <p>
               Arranca con una demo guiada sin costos de instalación. Te
               acompañamos en la carga del menú, capacitación al equipo del bar y
@@ -755,7 +755,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 </span>
                 <div>
-                  <strong>Modelo híbrido sin sorpresas</strong>
+                  <strong>Gratis para familias</strong>
                   <span>App 100% gratuita para padres y estudiantes.</span>
                 </div>
               </div>

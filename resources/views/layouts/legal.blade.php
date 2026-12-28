@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{{ $seoTitle }} — Mi Lonchera</title>
     <meta name="description" content="{{ $seoDescription }}" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="{{ $canonical }}" />
 
     <meta name="theme-color" content="#0b0d0e" media="(prefers-color-scheme: dark)" />

@@ -1,4 +1,3 @@
+# Entorno de pruebas — bloquear indexación hasta dominio oficial de producción
 User-agent: *
-Allow: /
-
-Sitemap: https://mi-lonchera-api-mock.onrender.com/sitemap.xml
+Disallow: /

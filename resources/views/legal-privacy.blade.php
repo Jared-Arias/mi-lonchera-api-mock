@@ -18,7 +18,7 @@
         [
             'number' => '02',
             'title' => 'Información que recopilamos',
-            'body' => 'Recopilamos únicamente los datos necesarios para operar el bar escolar: nombre y credenciales de cuenta, rol asignado (Estudiante, Tutor, Cajero POS, Operador, Administrador de Bar o Rectorado), curso, vínculo familiar, historial de pedidos, saldos prepagados, códigos QR de retiro, restricciones alimentarias y registros técnicos de seguridad.',
+            'body' => 'Recopilamos únicamente los datos necesarios para operar el bar escolar: nombre y credenciales de cuenta, rol asignado (Estudiante, Tutor, Cajero POS, Operador, Administrador de Bar o Rectorado), curso, vínculo familiar, historial de pedidos, saldos prepagados, consumos con cargo a mensualidad, códigos QR de retiro, restricciones alimentarias y registros técnicos de seguridad.',
         ],
         [
             'number' => '03',
@@ -42,8 +42,8 @@
         ],
         [
             'number' => '07',
-            'title' => 'Seguridad técnica y pérdida del carnet QR',
-            'body' => 'Aplicamos cifrado en tránsito (HTTPS/WSS), contraseñas hasheadas, almacenamiento seguro en el dispositivo (SecureStore) y revocación inmediata de sesiones. En caso de extravío del carnet QR impreso, el tutor puede pausar las compras al instante desde su teléfono y el cajero valida nombre, curso y estado activo antes de autorizar cualquier cobro.',
+            'title' => 'Seguridad técnica y bloqueo de carnet QR',
+            'body' => 'Aplicamos cifrado en tránsito (HTTPS/WSS), contraseñas hasheadas, almacenamiento seguro en el dispositivo (SecureStore) y revocación inmediata de sesiones. En caso de extravío del carnet QR impreso, el tutor puede pausar las compras en 1 toque desde su teléfono —bloqueando automáticamente el POS y la validación QR— y el cajero verifica nombre, curso y estado activo antes de autorizar cualquier cobro.',
         ],
         [
             'number' => '08',

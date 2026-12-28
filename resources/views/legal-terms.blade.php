@@ -22,8 +22,8 @@
         ],
         [
             'number' => '03',
-            'title' => 'Custodia del dinero prepagado y responsabilidad financiera',
-            'body' => 'Los fondos recargados en la billetera escolar o bajo modalidad de mensualidad son recaudados y custodiados directamente por la institución educativa o por el concesionario del bar escolar autorizado, según el contrato vigente con cada colegio. Quien recauda y custodia dichos fondos es el responsable directo frente a las familias por el saldo disponible; Mi Lonchera actúa exclusivamente como software de registro, trazabilidad y liquidación.',
+            'title' => 'Planes, precios, custodia del dinero y cargo a mensualidad',
+            'body' => 'El uso de la aplicación es gratuito para familias (padres y estudiantes). El Plan Bar Escolar tiene una tarifa fija de $29/mes + IVA por bar, sin contrato mínimo ni comisiones por transacción; los colegios con varios bares pueden optar por un Plan Institucional a medida. Los fondos recargados en la billetera prepagada o registrados mediante cargo a mensualidad escolar son recaudados y custodiados directamente por la institución educativa o por el concesionario del bar escolar autorizado, quien responde frente a las familias por el saldo disponible. Mi Lonchera actúa exclusivamente como software de registro, trazabilidad y liquidación; en mostrador también puede registrarse efectivo con cálculo de vuelto.',
         ],
         [
             'number' => '04',
@@ -32,8 +32,8 @@
         ],
         [
             'number' => '05',
-            'title' => 'Carnet QR, pérdida y seguridad en mostrador',
-            'body' => 'El carnet QR impreso o pase digital permite pagar o retirar pedidos sin que el estudiante lleve celular. Si el carnet se extravía, el tutor debe activar inmediatamente la pausa de compras en la app (o notificar a secretaría) para bloquear su uso en el POS. El cajero verifica nombre, curso y estado habilitado en pantalla antes de aprobar el cobro.',
+            'title' => 'Carnet QR, bloqueo por pérdida y seguridad en mostrador',
+            'body' => 'El carnet QR impreso o pase digital permite pagar o retirar pedidos sin que el estudiante lleve celular. Si el carnet se extravía, el tutor puede activar de inmediato la pausa de compras desde su app (o solicitarlo a secretaría), lo que bloquea automáticamente tanto nuevos cobros en caja POS como el canje de códigos QR del estudiante. El cajero verifica nombre, curso y estado habilitado en pantalla antes de aprobar el cobro.',
         ],
         [
             'number' => '06',

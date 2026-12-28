@@ -486,6 +486,16 @@ class RoleOperationsController extends Controller
             return response()->json(['error' => 'Este código QR ya fue entregado.'], 409);
         }
 
+        if ($order->student_id) {
+            $student = User::find($order->student_id);
+            if ($student && $student->purchase_status !== 'enabled') {
+                return response()->json([
+                    'error' => 'El carnet y las compras de este estudiante están pausados por su tutor.',
+                    'code' => 'PURCHASES_PAUSED',
+                ], 422);
+            }
+        }
+
         DB::table('orders')->where('id', $order->id)->update([
             'status' => 'delivered',
             'updated_at' => now(),
