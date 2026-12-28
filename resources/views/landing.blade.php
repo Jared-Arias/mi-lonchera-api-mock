@@ -321,7 +321,6 @@
               <div class="bento-copy">
                 <div class="bento-top-meta">
                   <span class="bento-tag tag-leaf">Retiro QR instantáneo</span>
-                  <span class="bento-index" aria-hidden="true">01</span>
                 </div>
                 <h3>Pide antes del recreo y retira sin esperar</h3>
                 <p>
@@ -357,7 +356,6 @@
               <div class="bento-copy">
                 <div class="bento-top-meta">
                   <span class="bento-tag tag-emerald">Control familiar</span>
-                  <span class="bento-index" aria-hidden="true">02</span>
                 </div>
                 <h3>Billetera prepagada, alergias y hábitos</h3>
                 <p>
@@ -380,7 +378,6 @@
               <div class="bento-copy">
                 <div class="bento-top-meta">
                   <span class="bento-tag tag-honey">Sin necesidad de celular</span>
-                  <span class="bento-index" aria-hidden="true">03</span>
                 </div>
                 <h3>Carnet QR seguro para niños sin celular</h3>
                 <p>
@@ -397,7 +394,6 @@
               <div class="bento-copy">
                 <div class="bento-top-meta">
                   <span class="bento-tag tag-leaf">Terminal POS &amp; Finanzas</span>
-                  <span class="bento-index" aria-hidden="true">04</span>
                 </div>
                 <h3>Caja ultrarrápida con arqueo y gráficos</h3>
                 <p>

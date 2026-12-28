@@ -11,6 +11,8 @@ services:
         value: MiLonchera
       - key: APP_ENV
         value: production
+      - key: APP_LOCALE
+        value: es
       - key: APP_DEBUG
         value: "false"
       - key: LOG_CHANNEL

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        app()->setLocale(config('app.locale', 'es'));
+        app()->setLocale('es');
+        Carbon::setLocale('es');
 
         if (! app()->runningInConsole()) {
             $host = strtolower((string) request()->getHost());

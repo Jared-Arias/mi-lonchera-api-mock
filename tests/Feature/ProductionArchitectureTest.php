@@ -207,6 +207,7 @@ class ProductionArchitectureTest extends TestCase
     public function test_filament_saas_panel_is_restricted_to_super_admin(): void
     {
         $this->get('/saas-admin')->assertRedirect('/saas-admin/login');
+        $this->get('/saas-admin/login')->assertOk()->assertSee('Acceso');
 
         $student = User::where('role', 'student')->firstOrFail();
         $this->actingAs($student)->get('/saas-admin')->assertForbidden();
