@@ -1195,25 +1195,27 @@ html[data-theme="light"] .bento-card:hover {
 
 .bento-tag {
   align-self: flex-start;
-  padding: 5px 12px;
-  border-radius: var(--radius-full);
-  font-size: 0.76rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .tag-leaf {
-  background: var(--leaf-soft);
+  background: transparent;
   color: var(--leaf);
 }
 
 .tag-emerald {
-  background: var(--emerald-soft);
+  background: transparent;
   color: var(--emerald);
 }
 
 .tag-honey {
-  background: var(--honey-soft);
+  background: transparent;
   color: var(--honey);
 }
 
@@ -1354,33 +1356,34 @@ html[data-theme="light"] .role-visual {
   transform: rotate(-45deg);
 }
 
-/* ---------- 5-Role Switcher (Sliding Apple-Style Pill) ---------- */
+/* ---------- 3-Stakeholder Editorial Underline Tabs ---------- */
 .roles-switcher {
   position: relative;
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 5px;
-  border-radius: var(--radius-full);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  margin-bottom: 28px;
+  flex-wrap: nowrap;
+  gap: 28px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
 }
 
 .roles-indicator {
   position: absolute;
-  top: 5px;
-  left: 5px;
-  height: calc(100% - 10px);
-  border-radius: var(--radius-full);
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
   background: var(--leaf);
-  box-shadow: 0 4px 16px rgba(120, 189, 78, 0.34);
+  box-shadow: none;
   transition:
-    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 
 .role-tab {
@@ -1388,11 +1391,11 @@ html[data-theme="light"] .role-visual {
   z-index: 1;
   border: 0;
   background: transparent;
-  padding: 10px 18px;
-  border-radius: var(--radius-full);
+  padding: 12px 2px;
+  border-radius: 0;
   font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
+  font-size: 0.96rem;
+  color: var(--text-muted);
   cursor: pointer;
   transition: color 220ms ease;
 }
@@ -1402,7 +1405,7 @@ html[data-theme="light"] .role-visual {
 }
 
 .role-tab.is-active {
-  color: var(--leaf-on);
+  color: var(--text-primary);
 }
 
 .role-panel {
@@ -2667,10 +2670,10 @@ html[data-theme="light"] .btn-outline-glass:hover {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    border-radius: var(--radius-full);
-    padding: 5px;
-    gap: 4px;
-    margin-bottom: 20px;
+    border-radius: 0;
+    padding: 0;
+    gap: 22px;
+    margin-bottom: 22px;
   }
   .roles-switcher::-webkit-scrollbar {
     display: none;
@@ -2681,12 +2684,15 @@ html[data-theme="light"] .btn-outline-glass:hover {
   .role-tab {
     flex: 0 0 auto;
     white-space: nowrap;
-    padding: 9px 15px;
-    font-size: 0.85rem;
+    padding: 11px 2px;
+    font-size: 0.92rem;
+    border-bottom: 2px solid transparent;
   }
   .role-tab.is-active {
-    background: var(--leaf);
-    box-shadow: 0 4px 14px rgba(120, 189, 78, 0.3);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    border-bottom-color: var(--leaf);
   }
 }
 

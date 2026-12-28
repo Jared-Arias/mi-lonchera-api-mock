@@ -366,7 +366,7 @@
     const swRect = rolesSwitcher.getBoundingClientRect();
     const tabRect = activeTab.getBoundingClientRect();
     rolesIndicator.style.width = `${tabRect.width}px`;
-    rolesIndicator.style.transform = `translate3d(${tabRect.left - swRect.left - 5}px, 0, 0)`;
+    rolesIndicator.style.transform = `translate3d(${tabRect.left - swRect.left}px, 0, 0)`;
   };
 
   const initialActiveTab = rolesSwitcher?.querySelector(".role-tab.is-active");

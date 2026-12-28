@@ -77,7 +77,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=21" />
+    <link rel="stylesheet" href="/landing/styles.css?v=22" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -342,10 +342,6 @@
                   loading="lazy"
                   draggable="false"
                 />
-                <span class="media-badge">
-                  <span class="media-dot" aria-hidden="true"></span>
-                  Sincronizado en vivo
-                </span>
               </div>
             </article>
 
@@ -357,7 +353,6 @@
                   loading="lazy"
                   draggable="false"
                 />
-                <span class="media-badge">Billetera prepagada</span>
               </div>
               <div class="bento-copy">
                 <div class="bento-top-meta">
@@ -381,7 +376,6 @@
                   loading="lazy"
                   draggable="false"
                 />
-                <span class="media-badge">Cero celulares</span>
               </div>
               <div class="bento-copy">
                 <div class="bento-top-meta">
@@ -425,7 +419,6 @@
                   loading="lazy"
                   draggable="false"
                 />
-                <span class="media-badge">Arqueo en 1 toque</span>
               </div>
             </article>
           </div>
@@ -910,7 +903,7 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          Mi Lonchera · Desarrollado en Ecuador para colegios de Latinoamérica · Diseñada considerando la LOPDP.
+          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados. · Desarrollado en Ecuador · Diseñada considerando la LOPDP.
         </p>
         <div class="footer-links">
           <a href="#funciones">Funciones</a>
@@ -937,6 +930,6 @@
       <span>WhatsApp</span>
     </a>
 
-    <script src="/landing/script.js?v=22"></script>
+    <script src="/landing/script.js?v=23"></script>
   </body>
 </html>

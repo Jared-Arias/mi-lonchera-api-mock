@@ -42,7 +42,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=18" />
+    <link rel="stylesheet" href="/landing/styles.css?v=22" />
   </head>
   <body class="legal-page">
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -150,7 +150,7 @@
           <span>MI LONCHERA</span>
         </div>
         <p class="footer-copy">
-          Buena comida, mejores días · Plataforma escolar para iOS y Android.
+          © {{ date('Y') }} Mi Lonchera. Todos los derechos reservados. · Plataforma escolar para iOS y Android.
         </p>
         <div class="footer-links">
           <a href="/#funciones">Funciones</a>
@@ -162,6 +162,6 @@
       </div>
     </footer>
 
-    <script src="/landing/script.js?v=18"></script>
+    <script src="/landing/script.js?v=23"></script>
   </body>
 </html>
