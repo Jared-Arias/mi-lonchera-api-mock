@@ -92,6 +92,18 @@ body {
 img {
   max-width: 100%;
   display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.phone-frame img,
+.bento-media img,
+.role-visual img,
+.lunchbox-img,
+.scene2-lonchera {
+  pointer-events: none;
 }
 
 a {

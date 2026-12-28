@@ -3,6 +3,24 @@
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  /* ---------- Image Protection (Block Right-Click & Drag on Media) ---------- */
+  document.addEventListener("contextmenu", (event) => {
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      (target.tagName === "IMG" ||
+        target.closest(".phone-frame, .bento-media, .role-visual, .portal-stage, .scene2-center-art"))
+    ) {
+      event.preventDefault();
+    }
+  });
+
+  document.addEventListener("dragstart", (event) => {
+    if (event.target instanceof HTMLImageElement) {
+      event.preventDefault();
+    }
+  });
+
   /* ---------- Theme Toggle ---------- */
   const html = document.documentElement;
   const themeToggle = document.getElementById("themeToggle");
@@ -287,7 +305,7 @@
       tagClass: "tag-leaf",
       title: "Pide tu recreo en segundos y retira sin hacer fila",
       desc: "Explora combos del día, guarda tus comidas favoritas, filtra según tu saldo disponible y muestra tu pase QR animado en el mostrador.",
-      image: "/landing/assets/showcase-menu.jpg",
+      image: "/media/showcase-menu.jpg",
       kpis: [
         { value: "< 5 seg", label: "Retiro con QR" },
         { value: "1 toque", label: "Repetir pedido" },
@@ -303,7 +321,7 @@
       tagClass: "tag-emerald",
       title: "Tranquilidad total sobre lo que comen y gastan tus hijos",
       desc: "Administra la billetera escolar desde tu teléfono, define topes diarios, horarios permitidos y haz pre-órdenes para hijos pequeños sin celular.",
-      image: "/landing/assets/showcase-guardian.jpg",
+      image: "/media/showcase-guardian.jpg",
       kpis: [
         { value: "100%", label: "Control de alergias" },
         { value: "En vivo", label: "Alertas de saldo" },
@@ -319,7 +337,7 @@
       tagClass: "tag-leaf",
       title: "Cobra en segundos a consumidor final o a la cuenta del alumno",
       desc: "Diseñado para horas pico de recreo: catálogo táctil, selector buscable de estudiantes, escaneo de carnet QR, vuelto automático y cierre diario.",
-      image: "/landing/assets/showcase-pos.jpg",
+      image: "/media/showcase-pos.jpg",
       kpis: [
         { value: "2 toques", label: "Cobro en mostrador" },
         { value: "USD+", label: "Arqueo exportable" },
@@ -335,7 +353,7 @@
       tagClass: "tag-honey",
       title: "Cola de pedidos en tiempo real y entrega en 1 toque",
       desc: "Recibe pedidos al instante por WebSockets, actualiza el estado de preparación, controla stock de agotados y entrega escaneando el QR.",
-      image: "/landing/assets/showcase-qr.jpg",
+      image: "/media/showcase-qr.jpg",
       kpis: [
         { value: "WebSockets", label: "Cola en tiempo real" },
         { value: "1 toque", label: "Validación QR" },
@@ -351,7 +369,7 @@
       tagClass: "tag-emerald",
       title: "Control total de catálogo, ingresos y operación diaria",
       desc: "Supervisa ventas en efectivo y mensualidad, abre o cierra el bar, edita precios en multimoneda y exporta el reporte diario al instante.",
-      image: "/landing/assets/showcase-admin.jpg",
+      image: "/media/showcase-admin.jpg",
       kpis: [
         { value: "360°", label: "Finanzas y margen" },
         { value: "1 clic", label: "Reporte diario" },
@@ -367,7 +385,7 @@
       tagClass: "tag-leaf",
       title: "Gobierno multi-bar, normativa nutricional y liquidación en vivo",
       desc: "Administra todos los bares del colegio, importa cursos completos por CSV con sus tutores, fija horarios de recreo y controla la liquidación financiera.",
-      image: "/landing/assets/showcase-admin.jpg",
+      image: "/media/showcase-admin.jpg",
       kpis: [
         { value: "Multi-bar", label: "Liquidación exacta" },
         { value: "CSV", label: "Carga masiva alumnos" },

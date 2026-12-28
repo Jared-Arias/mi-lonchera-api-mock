@@ -76,7 +76,7 @@
     />
     <link rel="icon" type="image/png" href="/landing/assets/logo.png" />
     <link rel="apple-touch-icon" href="/landing/assets/logo.png" />
-    <link rel="stylesheet" href="/landing/styles.css?v=19" />
+    <link rel="stylesheet" href="/landing/styles.css?v=20" />
   </head>
   <body>
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
@@ -164,8 +164,8 @@
         <div class="portal-viewport">
           <!-- Atmospheric Horizon Backdrop (switches cleanly between dark & light themes) -->
           <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true">
-            <img src="/landing/assets/hero-bg.jpg" alt="" class="theme-only-dark" />
-            <img src="/landing/assets/hero-bg-light.jpg" alt="" class="theme-only-light" />
+            <img src="/media/hero-bg.jpg" alt="" class="theme-only-dark" draggable="false" />
+            <img src="/media/hero-bg-light.jpg" alt="" class="theme-only-light" draggable="false" />
             <div class="portal-glow-core"></div>
             <div class="portal-vignette"></div>
           </div>
@@ -174,14 +174,16 @@
           <div class="portal-stage" id="portalStage" aria-hidden="true">
             <div class="lunchbox-3d" id="glassLonchera">
               <img
-                src="/landing/assets/hero-lonchera-dark.jpg"
+                src="/media/hero-lonchera-dark.jpg"
                 alt="Lonchera escolar translúcida con frutas frescas"
                 class="lunchbox-img theme-only-dark"
+                draggable="false"
               />
               <img
-                src="/landing/assets/hero-lonchera-light.jpg"
+                src="/media/hero-lonchera-light.jpg"
                 alt="Lonchera escolar translúcida con frutas frescas"
                 class="lunchbox-img theme-only-light"
+                draggable="false"
               />
               <!-- Luminous Portale Doorway Frame (ignites & expands on scroll) -->
               <div class="portal-doorway" id="portalDoorway"></div>
@@ -230,14 +232,16 @@
               <div class="scene2-center-art" aria-hidden="true">
                 <div class="scene2-glow"></div>
                 <img
-                  src="/landing/assets/hero-lonchera-dark.jpg"
+                  src="/media/hero-lonchera-dark.jpg"
                   alt=""
                   class="scene2-lonchera theme-only-dark"
+                  draggable="false"
                 />
                 <img
-                  src="/landing/assets/hero-lonchera-light.jpg"
+                  src="/media/hero-lonchera-light.jpg"
                   alt=""
                   class="scene2-lonchera theme-only-light"
+                  draggable="false"
                 />
               </div>
 
@@ -331,9 +335,10 @@
               </div>
               <div class="bento-media bento-media-wide">
                 <img
-                  src="/landing/assets/showcase-qr.jpg"
+                  src="/media/showcase-qr.jpg"
                   alt="Pase digital QR translúcido de Mi Lonchera"
                   loading="lazy"
+                  draggable="false"
                 />
                 <span class="media-badge">
                   <span class="media-dot" aria-hidden="true"></span>
@@ -345,9 +350,10 @@
             <article class="bento-card spotlight-card reveal" data-delay="80">
               <div class="bento-media bento-media-card">
                 <img
-                  src="/landing/assets/showcase-guardian.jpg"
+                  src="/media/showcase-guardian.jpg"
                   alt="Escudo y billetera de control familiar"
                   loading="lazy"
+                  draggable="false"
                 />
                 <span class="media-badge">Billetera prepagada</span>
               </div>
@@ -368,9 +374,10 @@
             <article class="bento-card spotlight-card reveal" data-delay="160">
               <div class="bento-media bento-media-card">
                 <img
-                  src="/landing/assets/showcase-badge.jpg"
+                  src="/media/showcase-badge.jpg"
                   alt="Carnet escolar translúcido con QR"
                   loading="lazy"
+                  draggable="false"
                 />
                 <span class="media-badge">Cero celulares</span>
               </div>
@@ -408,9 +415,10 @@
               </div>
               <div class="bento-media bento-media-wide">
                 <img
-                  src="/landing/assets/showcase-pos.jpg"
+                  src="/media/showcase-pos.jpg"
                   alt="Terminal POS contactless de Mi Lonchera"
                   loading="lazy"
+                  draggable="false"
                 />
                 <span class="media-badge">Arqueo en 1 toque</span>
               </div>
@@ -457,8 +465,9 @@
             <div class="role-visual">
               <img
                 id="roleImage"
-                src="/landing/assets/showcase-menu.jpg"
+                src="/media/showcase-menu.jpg"
                 alt="Vista de Estudiante en Mi Lonchera"
+                draggable="false"
               />
             </div>
             <div class="role-content" id="roleContent">
@@ -505,16 +514,18 @@
             <figure class="screen-shot reveal" data-delay="0">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-menu.jpg?v=2"
+                  src="/media/screen-menu.jpg?v=2"
                   alt="Captura real del Menú de hoy y Combo recreo saludable"
                   class="theme-only-dark"
                   loading="lazy"
+                  draggable="false"
                 />
                 <img
-                  src="/landing/assets/screen-menu-light.jpg"
+                  src="/media/screen-menu-light.jpg"
                   alt="Captura real del Menú de hoy y Combo recreo saludable en modo claro"
                   class="theme-only-light"
                   loading="lazy"
+                  draggable="false"
                 />
               </div>
               <figcaption>
@@ -526,16 +537,18 @@
             <figure class="screen-shot reveal" data-delay="90">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-controls.jpg?v=2"
+                  src="/media/screen-controls.jpg?v=2"
                   alt="Captura real de Control parental: límites, horarios y alertas"
                   class="theme-only-dark"
                   loading="lazy"
+                  draggable="false"
                 />
                 <img
-                  src="/landing/assets/screen-controls-light.jpg"
+                  src="/media/screen-controls-light.jpg"
                   alt="Captura real de Control parental en modo claro"
                   class="theme-only-light"
                   loading="lazy"
+                  draggable="false"
                 />
               </div>
               <figcaption>
@@ -547,16 +560,18 @@
             <figure class="screen-shot reveal" data-delay="180">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-pos.jpg?v=2"
+                  src="/media/screen-pos.jpg?v=2"
                   alt="Captura real de Finanzas POS con gráfica interactiva"
                   class="theme-only-dark"
                   loading="lazy"
+                  draggable="false"
                 />
                 <img
-                  src="/landing/assets/screen-pos-light.jpg"
+                  src="/media/screen-pos-light.jpg"
                   alt="Captura real de Finanzas POS en modo claro"
                   class="theme-only-light"
                   loading="lazy"
+                  draggable="false"
                 />
               </div>
               <figcaption>
@@ -568,16 +583,18 @@
             <figure class="screen-shot reveal" data-delay="270">
               <div class="phone-frame">
                 <img
-                  src="/landing/assets/screen-finance.jpg?v=2"
+                  src="/media/screen-finance.jpg?v=2"
                   alt="Captura real de Reportes y finanzas para Rectorado"
                   class="theme-only-dark"
                   loading="lazy"
+                  draggable="false"
                 />
                 <img
-                  src="/landing/assets/screen-finance-light.jpg"
+                  src="/media/screen-finance-light.jpg"
                   alt="Captura real de Reportes y finanzas para Rectorado en modo claro"
                   class="theme-only-light"
                   loading="lazy"
+                  draggable="false"
                 />
               </div>
               <figcaption>
@@ -830,6 +847,6 @@
       <span>WhatsApp</span>
     </a>
 
-    <script src="/landing/script.js?v=18"></script>
+    <script src="/landing/script.js?v=20"></script>
   </body>
 </html>
