@@ -83,4 +83,8 @@ Route::middleware('api.token')->group(function () {
     Route::post('/school/students', [SchoolAdminController::class, 'createStudent']);
     Route::post('/school/students/bulk', [SchoolAdminController::class, 'bulkImportStudents']);
     Route::patch('/school/students/{studentId}/status', [SchoolAdminController::class, 'updateStudentStatus']);
+    Route::get('/school/staff', [SchoolAdminController::class, 'listStaff']);
+    Route::post('/school/staff', [SchoolAdminController::class, 'createStaff']);
+    Route::post('/school/staff/{userId}/reset-password', [SchoolAdminController::class, 'resetStaffPassword']);
+    Route::patch('/school/staff/{userId}/status', [SchoolAdminController::class, 'updateStaffStatus']);
 });

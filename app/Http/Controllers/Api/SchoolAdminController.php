@@ -118,19 +118,22 @@ class SchoolAdminController extends Controller
         $createdAdmin = null;
         if (! empty($validated['managerName'])) {
             $username = $this->uniqueUsername('bar_' . Str::slug($validated['managerName'], '_'));
+            $tempPassword = 'ML-' . rand(1000, 9999);
             $adminUser = User::create([
                 'name' => trim($validated['managerName']),
                 'username' => $username,
                 'email' => "{$username}@milonchera.edu",
-                'password' => Hash::make('123456'),
+                'password' => Hash::make($tempPassword),
                 'role' => 'bar_admin',
+                'bar_id' => $barId,
+                'is_active' => true,
                 'api_token' => 'ml-' . Str::random(32),
             ]);
             $createdAdmin = [
                 'id' => (string) $adminUser->id,
                 'name' => $adminUser->name,
                 'username' => $adminUser->username,
-                'defaultPassword' => '123456',
+                'defaultPassword' => $tempPassword,
             ];
         }
 
@@ -360,6 +363,143 @@ class SchoolAdminController extends Controller
                 'id' => (string) $student->id,
                 'name' => $student->name,
                 'purchaseStatus' => $student->purchase_status,
+            ],
+        ]);
+    }
+
+    public function listStaff(Request $request): JsonResponse
+    {
+        $barId = trim((string) $request->query('bar_id', ''));
+        $barsById = DB::table('bars')->pluck('name', 'id')->all();
+
+        $staff = User::whereIn('role', ['bar_admin', 'cashier', 'operator'])
+            ->when($barId !== '' && $barId !== 'all', function ($q) use ($barId) {
+                $q->where('bar_id', $barId);
+            })
+            ->orderBy('role')
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $u) use ($barsById) {
+                $assignedBarId = $u->bar_id ?: 'bar-central';
+                return [
+                    'id' => (string) $u->id,
+                    'name' => $u->name,
+                    'username' => $u->username,
+                    'email' => $u->email,
+                    'role' => $u->role,
+                    'barId' => $assignedBarId,
+                    'barName' => (string) ($barsById[$assignedBarId] ?? 'Bar central'),
+                    'isActive' => $u->is_active !== false,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'staff' => $staff,
+        ]);
+    }
+
+    public function createStaff(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'role' => ['required', 'in:bar_admin,cashier,operator'],
+            'barId' => ['required', 'string', 'max:80'],
+            'username' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $bar = DB::table('bars')->where('id', $validated['barId'])->first();
+        if (! $bar) {
+            return response()->json(['error' => 'Bar escolar no encontrado.'], 404);
+        }
+
+        $prefixMap = [
+            'bar_admin' => 'admin_',
+            'cashier' => 'caja_',
+            'operator' => 'oper_',
+        ];
+        $rawBase = ! empty($validated['username'])
+            ? $validated['username']
+            : ($prefixMap[$validated['role']] . Str::slug($validated['name'], '_'));
+        $username = $this->uniqueUsername($rawBase);
+        $tempPassword = 'ML-' . rand(1000, 9999);
+
+        $user = User::create([
+            'name' => trim($validated['name']),
+            'username' => $username,
+            'email' => "{$username}@milonchera.edu",
+            'password' => Hash::make($tempPassword),
+            'role' => $validated['role'],
+            'bar_id' => $bar->id,
+            'is_active' => true,
+            'api_token' => 'ml-' . Str::random(32),
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'staff' => [
+                'id' => (string) $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+                'barId' => (string) $bar->id,
+                'barName' => (string) $bar->name,
+                'isActive' => true,
+            ],
+            'temporaryPassword' => $tempPassword,
+        ], 201);
+    }
+
+    public function resetStaffPassword(int $userId): JsonResponse
+    {
+        $user = User::whereIn('role', ['bar_admin', 'cashier', 'operator'])->find($userId);
+        if (! $user) {
+            return response()->json(['error' => 'Miembro de personal no encontrado.'], 404);
+        }
+
+        $tempPassword = 'ML-' . rand(1000, 9999);
+        $user->password = Hash::make($tempPassword);
+        // Revoke active session token so old devices must sign in again
+        $user->api_token = null;
+        $user->save();
+
+        return response()->json([
+            'ok' => true,
+            'staff' => [
+                'id' => (string) $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'role' => $user->role,
+            ],
+            'temporaryPassword' => $tempPassword,
+        ]);
+    }
+
+    public function updateStaffStatus(Request $request, int $userId): JsonResponse
+    {
+        $user = User::whereIn('role', ['bar_admin', 'cashier', 'operator'])->find($userId);
+        if (! $user) {
+            return response()->json(['error' => 'Miembro de personal no encontrado.'], 404);
+        }
+
+        $validated = $request->validate([
+            'isActive' => ['required', 'boolean'],
+        ]);
+
+        $user->is_active = (bool) $validated['isActive'];
+        if (! $user->is_active) {
+            // Immediately revoke active session token when suspended
+            $user->api_token = null;
+        }
+        $user->save();
+
+        return response()->json([
+            'ok' => true,
+            'staff' => [
+                'id' => (string) $user->id,
+                'name' => $user->name,
+                'isActive' => (bool) $user->is_active,
             ],
         ]);
     }

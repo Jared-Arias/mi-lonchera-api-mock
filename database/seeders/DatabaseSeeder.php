@@ -103,6 +103,8 @@ class DatabaseSeeder extends Seeder
                 'username' => 'cajero',
                 'password' => $password,
                 'role' => 'cashier',
+                'bar_id' => 'bar-central',
+                'is_active' => true,
                 'api_token' => 'ml-demo-cashier-token',
             ]
         );
@@ -114,6 +116,8 @@ class DatabaseSeeder extends Seeder
                 'username' => 'operador',
                 'password' => $password,
                 'role' => 'operator',
+                'bar_id' => 'bar-central',
+                'is_active' => true,
                 'api_token' => 'ml-demo-operator-token',
             ]
         );
@@ -125,6 +129,8 @@ class DatabaseSeeder extends Seeder
                 'username' => 'admin',
                 'password' => $password,
                 'role' => 'bar_admin',
+                'bar_id' => 'bar-central',
+                'is_active' => true,
                 'api_token' => 'ml-demo-admin-token',
             ]
         );

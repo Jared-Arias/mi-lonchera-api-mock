@@ -49,6 +49,13 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if ($user->is_active === false) {
+            return response()->json([
+                'error' => 'Tu cuenta está suspendida. Contacta al administrador escolar.',
+                'code' => 'ACCOUNT_SUSPENDED',
+            ], 403);
+        }
+
         // In mock mode, accept either the real hashed password OR any password for quick QA
         $passwordValid = Hash::check($validated['password'], $user->password)
             || app()->environment('local', 'testing')
