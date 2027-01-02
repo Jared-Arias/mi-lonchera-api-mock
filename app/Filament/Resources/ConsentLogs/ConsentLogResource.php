@@ -12,11 +12,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+use UnitEnum;
+
 class ConsentLogResource extends Resource
 {
     protected static ?string $model = ConsentLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Seguridad & Cumplimiento';
 
     protected static ?string $navigationLabel = 'Auditoría LOPDP';
 

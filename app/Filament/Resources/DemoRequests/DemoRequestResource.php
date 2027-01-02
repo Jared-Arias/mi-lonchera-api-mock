@@ -17,11 +17,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+use UnitEnum;
+
 class DemoRequestResource extends Resource
 {
     protected static ?string $model = DemoRequest::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Comercial & Colegios';
 
     protected static ?string $navigationLabel = 'Solicitudes de Demo';
 

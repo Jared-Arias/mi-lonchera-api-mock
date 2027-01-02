@@ -12,11 +12,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+use UnitEnum;
+
 class AuditLogResource extends Resource
 {
     protected static ?string $model = AuditLog::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Seguridad & Cumplimiento';
 
     protected static ?string $navigationLabel = 'Auditoría General';
 

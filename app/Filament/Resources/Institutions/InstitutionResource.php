@@ -2,12 +2,20 @@
 
 namespace App\Filament\Resources\Institutions;
 
-use App\Filament\Resources\Institutions\Pages\ManageInstitutions;
+use App\Filament\Resources\Institutions\Pages\CreateInstitution;
+use App\Filament\Resources\Institutions\Pages\EditInstitution;
+use App\Filament\Resources\Institutions\Pages\ListInstitutions;
+use App\Filament\Resources\Institutions\RelationManagers\BarsRelationManager;
+use App\Filament\Resources\Institutions\RelationManagers\ConsentLogsRelationManager;
+use App\Filament\Resources\Institutions\RelationManagers\OrdersRelationManager;
+use App\Filament\Resources\Institutions\RelationManagers\ProductsRelationManager;
+use App\Filament\Resources\Institutions\RelationManagers\UsersRelationManager;
+use App\Filament\Resources\Institutions\RelationManagers\WalletTransactionsRelationManager;
 use App\Models\Institution;
 use BackedEnum;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -17,6 +25,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class InstitutionResource extends Resource
 {
@@ -24,7 +33,9 @@ class InstitutionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static ?string $navigationLabel = 'Colegios';
+    protected static string|UnitEnum|null $navigationGroup = 'Comercial & Colegios';
+
+    protected static ?string $navigationLabel = 'Colegios (Centro)';
 
     protected static ?string $modelLabel = 'Colegio';
 
@@ -80,6 +91,15 @@ class InstitutionResource extends Resource
                 Toggle::make('is_active')
                     ->label('Licencia activa')
                     ->default(true),
+                TextInput::make('announcement_title')
+                    ->label('Título de comunicado escolar')
+                    ->maxLength(160),
+                Textarea::make('announcement_body')
+                    ->label('Mensaje del comunicado')
+                    ->rows(2),
+                Toggle::make('announcement_active')
+                    ->label('Mostrar comunicado en la app')
+                    ->default(false),
             ]);
     }
 
@@ -87,12 +107,9 @@ class InstitutionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('name')
                     ->label('Institución')
+                    ->description(fn (Institution $record): string => "ID: {$record->id}")
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
@@ -113,17 +130,21 @@ class InstitutionResource extends Resource
                     ->label('Tarifa')
                     ->money('USD')
                     ->sortable(),
+                TextColumn::make('bars_count')
+                    ->label('Bares')
+                    ->counts('bars')
+                    ->sortable(),
                 TextColumn::make('users_count')
                     ->label('Usuarios')
                     ->counts('users')
                     ->sortable(),
+                TextColumn::make('orders_count')
+                    ->label('Órdenes')
+                    ->counts('orders')
+                    ->sortable(),
                 IconColumn::make('is_active')
                     ->label('Activa')
                     ->boolean(),
-                TextColumn::make('created_at')
-                    ->label('Alta')
-                    ->date('d M Y')
-                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('plan_type')
@@ -135,15 +156,28 @@ class InstitutionResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->label('Gestionar colegio'),
             ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            BarsRelationManager::class,
+            UsersRelationManager::class,
+            ProductsRelationManager::class,
+            OrdersRelationManager::class,
+            WalletTransactionsRelationManager::class,
+            ConsentLogsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ManageInstitutions::route('/'),
+            'index' => ListInstitutions::route('/'),
+            'create' => CreateInstitution::route('/create'),
+            'edit' => EditInstitution::route('/{record}/edit'),
         ];
     }
 }

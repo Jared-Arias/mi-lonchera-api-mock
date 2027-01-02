@@ -39,8 +39,38 @@ class Institution extends Model
         return $this->hasMany(User::class, 'institution_id');
     }
 
+    public function bars(): HasMany
+    {
+        return $this->hasMany(Bar::class, 'institution_id');
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'institution_id');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'institution_id');
+    }
+
     public function recessSlots(): HasMany
     {
         return $this->hasMany(RecessSlot::class, 'institution_id');
+    }
+
+    public function walletTransactions(): HasMany
+    {
+        return $this->hasMany(WalletTransaction::class, 'institution_id');
+    }
+
+    public function consentLogs(): HasMany
+    {
+        return $this->hasMany(ConsentLog::class, 'institution_id');
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class, 'institution_id');
     }
 }

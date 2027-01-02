@@ -223,6 +223,7 @@ class ProductionArchitectureTest extends TestCase
         $superAdmin = User::where('role', 'super_admin')->firstOrFail();
         $this->actingAs($superAdmin)->get('/saas-admin')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/institutions')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/institutions/demo-school/edit')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/demo-requests')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/consent-logs')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/users')->assertOk();

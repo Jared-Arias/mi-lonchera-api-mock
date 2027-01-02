@@ -12,11 +12,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+use UnitEnum;
+
 class WalletTransactionResource extends Resource
 {
     protected static ?string $model = WalletTransaction::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Operación & Finanzas';
 
     protected static ?string $navigationLabel = 'Libro Contable';
 
