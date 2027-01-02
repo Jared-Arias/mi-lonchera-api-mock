@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mi-lonchera-api-mock
+    name: milonchera
     runtime: docker
     plan: free
     region: oregon

@@ -52,8 +52,8 @@ php artisan serve --host=127.0.0.1 --port=8000
 1. En [Render](https://render.com), selecciona **New → Blueprint**.
 2. Conecta este repositorio (`mi-lonchera-api-mock`).
 3. Render detectará automáticamente `render.yaml` y `Dockerfile`, creará la base SQLite y ejecutará `migrate` + `db:seed` al iniciar.
-4. Copia la URL pública (`https://mi-lonchera-api-mock.onrender.com`) en `.env.local` de la app móvil:
+4. Copia la URL pública (`https://milonchera.onrender.com`) en `.env.local` de la app móvil:
 
 ```env
-EXPO_PUBLIC_API_URL=https://mi-lonchera-api-mock.onrender.com/api
+EXPO_PUBLIC_API_URL=https://milonchera.onrender.com/api
 ```
