@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuditLogger;
 use App\Support\Currency;
 use App\Support\RealtimeBroadcaster;
+use App\Support\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -466,6 +468,16 @@ class SchoolAdminController extends Controller
         $user->api_token = null;
         $user->save();
 
+        AuditLogger::log(
+            institutionId: $user->institution_id ?: 'demo-school',
+            actorId: request()->user()?->id,
+            action: 'staff_password_reset',
+            entityType: 'user',
+            entityId: $user->id,
+            afterState: ['username' => $user->username, 'role' => $user->role],
+            request: request(),
+        );
+
         return response()->json([
             'ok' => true,
             'staff' => [
@@ -741,7 +753,7 @@ class SchoolAdminController extends Controller
             'shift' => trim((string) ($row['shift'] ?? 'Jornada mañana')) ?: 'Jornada mañana',
             'purchase_status' => 'enabled',
             'daily_limit' => $baseLimit,
-            'available_balance' => $baseBalance,
+            'available_balance' => 0,
             'restrictions' => [],
             'allowed_slots' => ['asap', 'recreo', 'almuerzo'],
             'low_balance_threshold' => 5.00,
@@ -749,6 +761,20 @@ class SchoolAdminController extends Controller
             'guardian_id' => $guardian->id,
             'api_token' => 'ml-' . Str::random(32),
         ]);
+
+        if ($baseBalance > 0) {
+            WalletLedgerService::credit(
+                student: $student,
+                amountUsd: $baseBalance,
+                type: 'opening_balance',
+                actorId: request()->user()?->id,
+                guardianId: $guardian->id,
+                note: 'Saldo inicial de matrícula escolar',
+                request: request(),
+            );
+        } else {
+            $student->syncNormalizedStudentData($guardian->id);
+        }
 
         return [
             'student' => [

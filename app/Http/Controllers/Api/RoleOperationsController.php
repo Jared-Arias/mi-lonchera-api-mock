@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Support\AuditLogger;
 use App\Support\ConsentLogger;
 use App\Support\Currency;
 use App\Support\PushNotificationService;
 use App\Support\RealtimeBroadcaster;
+use App\Support\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class RoleOperationsController extends Controller
 {
@@ -177,23 +181,15 @@ class RoleOperationsController extends Controller
         ]);
 
         $amountBase = Currency::convertToBase((float) $validated['amount'], $currency);
-        $child->available_balance = round((float) $child->available_balance + $amountBase, 2);
-        $child->save();
-        $child->syncNormalizedStudentData($guardian?->id);
-
-        DB::table('wallet_transactions')->insert([
-            'institution_id' => $institutionId,
-            'student_id' => $child->id,
-            'student_name' => $child->name,
-            'guardian_id' => $guardian?->id,
-            'type' => 'topup',
-            'amount' => $amountBase,
-            'balance_after' => $child->available_balance,
-            'currency_code' => 'USD',
-            'note' => $validated['note'] ?? 'Recarga desde panel familiar',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $entry = WalletLedgerService::credit(
+            student: $child,
+            amountUsd: $amountBase,
+            type: 'topup',
+            actorId: $guardian?->id,
+            guardianId: $guardian?->id,
+            note: $validated['note'] ?? 'Recarga desde panel familiar',
+            request: $request,
+        );
 
         ConsentLogger::record(
             institutionId: $institutionId,
@@ -201,7 +197,11 @@ class RoleOperationsController extends Controller
             studentId: $child->id,
             action: 'balance_topup',
             scope: 'wallet',
-            details: ['amountUsd' => $amountBase, 'balanceAfterUsd' => $child->available_balance],
+            details: [
+                'amountUsd' => $amountBase,
+                'balanceBeforeUsd' => $entry->balance_before,
+                'balanceAfterUsd' => $entry->balance_after,
+            ],
             request: $request,
         );
 
@@ -400,7 +400,7 @@ class RoleOperationsController extends Controller
             ];
         }
 
-        if ((float) $child->available_balance < $totalAmountBase) {
+        if (WalletLedgerService::ledgerBalance($child->id) < $totalAmountBase) {
             return response()->json([
                 'error' => "Saldo insuficiente en la cuenta de {$child->name}.",
                 'code' => 'LIMIT_EXCEEDED',
@@ -409,18 +409,26 @@ class RoleOperationsController extends Controller
 
         $code = 'ML-'.random_int(100000, 999999);
         $qrToken = 'QR-'.Str::upper(Str::random(12));
+        $guardian = $request->user();
+        $institutionId = $child->institution_id ?: 'demo-school';
+        $requestId = $request->attributes->get('request_id');
 
         DB::transaction(function () use (
             $child,
+            $guardian,
+            $institutionId,
             $code,
             $qrToken,
             $totalAmountBase,
             $totalQuantity,
             $pickupSlot,
             $pickupLabel,
-            $lineItems
+            $lineItems,
+            $requestId,
+            $request
         ) {
             $orderId = DB::table('orders')->insertGetId([
+                'institution_id' => $institutionId,
                 'code' => $code,
                 'bar_id' => 'bar-central',
                 'bar_name' => 'Bar central',
@@ -435,6 +443,7 @@ class RoleOperationsController extends Controller
                 'pickup_label' => $pickupLabel,
                 'qr_token' => $qrToken,
                 'channel' => 'app',
+                'request_id' => $requestId,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -448,8 +457,25 @@ class RoleOperationsController extends Controller
                 ]);
             }
 
-            $child->available_balance = round(max(0, (float) $child->available_balance - $totalAmountBase), 2);
-            $child->save();
+            WalletLedgerService::debit(
+                student: $child,
+                amountUsd: $totalAmountBase,
+                type: 'purchase',
+                actorId: $guardian?->id,
+                guardianId: $guardian?->id ?? $child->guardian_id,
+                orderId: $orderId,
+                note: "Pre-orden tutor #{$code}",
+                request: $request,
+            );
+
+            AuditLogger::orderEvent(
+                orderId: $orderId,
+                fromStatus: null,
+                toStatus: 'ready',
+                actorId: $guardian?->id,
+                note: 'Pre-orden programada por tutor',
+                request: $request,
+            );
         });
 
         $totalDisplay = Currency::convertFromBase($totalAmountBase, $currency);
@@ -518,15 +544,39 @@ class RoleOperationsController extends Controller
             'status' => ['required', 'in:pending,accepted,ready,delivered,rejected,cancelled'],
         ]);
 
-        $updated = DB::table('orders')
-            ->where('code', $code)
+        $order = DB::table('orders')->where('code', $code)->first();
+
+        if (! $order) {
+            return response()->json(['error' => 'Orden no encontrada.'], 404);
+        }
+
+        $previousStatus = $order->status;
+        $actorId = $request->user()?->id;
+
+        DB::table('orders')
+            ->where('id', $order->id)
             ->update([
                 'status' => $validated['status'],
+                'delivered_by' => $validated['status'] === 'delivered' ? $actorId : $order->delivered_by,
+                'delivered_at' => $validated['status'] === 'delivered' ? now() : $order->delivered_at,
                 'updated_at' => now(),
             ]);
 
-        if (! $updated) {
-            return response()->json(['error' => 'Orden no encontrada.'], 404);
+        AuditLogger::orderEvent(
+            orderId: (int) $order->id,
+            fromStatus: $previousStatus,
+            toStatus: $validated['status'],
+            actorId: $actorId,
+            request: $request,
+        );
+
+        if ($validated['status'] === 'ready' && $order->student_id) {
+            PushNotificationService::sendToUser(
+                (int) $order->student_id,
+                "¡Pedido #{$code} listo!",
+                'Acércate al mostrador y muestra tu pase QR para retirar.',
+                ['type' => 'order_ready', 'orderCode' => $code]
+            );
         }
 
         RealtimeBroadcaster::emit('orders', 'status_updated', [
@@ -571,10 +621,24 @@ class RoleOperationsController extends Controller
             }
         }
 
+        $actorId = $request->user()?->id;
+        $previousStatus = $order->status;
+
         DB::table('orders')->where('id', $order->id)->update([
             'status' => 'delivered',
+            'delivered_by' => $actorId,
+            'delivered_at' => now(),
             'updated_at' => now(),
         ]);
+
+        AuditLogger::orderEvent(
+            orderId: (int) $order->id,
+            fromStatus: $previousStatus,
+            toStatus: 'delivered',
+            actorId: $actorId,
+            note: 'Entrega validada con escáner QR',
+            request: $request,
+        );
 
         RealtimeBroadcaster::emit('orders', 'delivered', [
             'code' => $order->code,
@@ -904,13 +968,38 @@ class RoleOperationsController extends Controller
             ], 422);
         }
 
+        $idempotencyKey = WalletLedgerService::extractIdempotencyKey($request);
+        if ($idempotencyKey !== null) {
+            $existingTx = WalletTransaction::where('idempotency_key', $idempotencyKey)->first();
+            if ($existingTx && $existingTx->order_id) {
+                $existingOrder = DB::table('orders')->where('id', $existingTx->order_id)->first();
+                if ($existingOrder) {
+                    $existingDisplay = Currency::convertFromBase((float) $existingOrder->total_amount, $currency);
+
+                    return response()->json([
+                        'ok' => true,
+                        'idempotentReplay' => true,
+                        'currency' => Currency::meta($currency),
+                        'code' => $existingOrder->code,
+                        'studentName' => $existingOrder->student_name,
+                        'totalAmount' => $existingDisplay,
+                        'totalQuantity' => (int) $existingOrder->total_quantity,
+                        'paymentMethod' => $existingOrder->payment_method,
+                        'amountReceived' => $existingDisplay,
+                        'changeAmount' => 0.0,
+                        'items' => [],
+                    ], 200);
+                }
+            }
+        }
+
         if ($paymentMethod === 'monthly_charge') {
             if (! $student) {
                 return response()->json([
                     'error' => 'Selecciona un estudiante para cobrar a mensualidad.',
                 ], 422);
             }
-            if ((float) $student->available_balance < $totalAmountBase) {
+            if (WalletLedgerService::ledgerBalance($student->id) < $totalAmountBase) {
                 return response()->json([
                     'error' => 'Saldo disponible insuficiente en la cuenta del estudiante.',
                     'code' => 'LIMIT_EXCEEDED',
@@ -926,68 +1015,87 @@ class RoleOperationsController extends Controller
         $changeAmount = $paymentMethod === 'cash'
             ? round(max(0, $amountReceived - $totalAmountDisplay), (int) $currency['decimals'])
             : 0.0;
+        $requestId = $request->attributes->get('request_id');
 
-        DB::transaction(function () use (
-            $code,
-            $institutionId,
-            $cashier,
-            $student,
-            $totalAmountBase,
-            $totalQuantity,
-            $paymentMethod,
-            $lineItems
-        ) {
-            $orderId = DB::table('orders')->insertGetId([
-                'institution_id' => $institutionId,
-                'code' => $code,
-                'bar_id' => $cashier?->bar_id ?: 'bar-central',
-                'bar_name' => 'Bar central',
-                'student_id' => $student?->id,
-                'cashier_id' => $cashier?->id,
-                'student_name' => $student?->name ?? 'Venta presencial',
-                'status' => 'delivered',
-                'total_amount' => $totalAmountBase,
-                'currency_code' => 'USD',
-                'total_quantity' => $totalQuantity,
-                'payment_method' => $paymentMethod,
-                'pickup_slot' => 'asap',
-                'pickup_label' => 'Mostrador',
-                'qr_token' => 'POS-'.Str::upper(Str::random(10)),
-                'channel' => 'pos',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            foreach ($lineItems as $line) {
-                DB::table('order_items')->insert([
-                    ...$line,
-                    'order_id' => $orderId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-
-            if ($paymentMethod === 'monthly_charge' && $student) {
-                $student->available_balance = round(max(0, (float) $student->available_balance - $totalAmountBase), 2);
-                $student->save();
-                $student->syncNormalizedStudentData();
-
-                DB::table('wallet_transactions')->insert([
+        try {
+            DB::transaction(function () use (
+                $code,
+                $institutionId,
+                $cashier,
+                $student,
+                $totalAmountBase,
+                $totalQuantity,
+                $paymentMethod,
+                $lineItems,
+                $requestId,
+                $request,
+                $idempotencyKey
+            ) {
+                $orderId = DB::table('orders')->insertGetId([
                     'institution_id' => $institutionId,
-                    'student_id' => $student->id,
-                    'student_name' => $student->name,
-                    'guardian_id' => $student->guardian_id,
-                    'order_id' => $orderId,
-                    'type' => 'purchase',
-                    'amount' => -$totalAmountBase,
-                    'balance_after' => $student->available_balance,
+                    'code' => $code,
+                    'bar_id' => $cashier?->bar_id ?: 'bar-central',
+                    'bar_name' => 'Bar central',
+                    'student_id' => $student?->id,
+                    'cashier_id' => $cashier?->id,
+                    'delivered_by' => $cashier?->id,
+                    'delivered_at' => now(),
+                    'student_name' => $student?->name ?? 'Venta presencial',
+                    'status' => 'delivered',
+                    'total_amount' => $totalAmountBase,
                     'currency_code' => 'USD',
-                    'note' => "Venta POS #{$code}",
+                    'total_quantity' => $totalQuantity,
+                    'payment_method' => $paymentMethod,
+                    'pickup_slot' => 'asap',
+                    'pickup_label' => 'Mostrador',
+                    'qr_token' => 'POS-'.Str::upper(Str::random(10)),
+                    'channel' => 'pos',
+                    'request_id' => $requestId,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                foreach ($lineItems as $line) {
+                    DB::table('order_items')->insert([
+                        ...$line,
+                        'order_id' => $orderId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                if ($paymentMethod === 'monthly_charge' && $student) {
+                    WalletLedgerService::debit(
+                        student: $student,
+                        amountUsd: $totalAmountBase,
+                        type: 'purchase',
+                        actorId: $cashier?->id,
+                        guardianId: $student->guardian_id,
+                        orderId: $orderId,
+                        note: "Venta POS #{$code}",
+                        request: $request,
+                        idempotencyKey: $idempotencyKey,
+                    );
+                }
+
+                AuditLogger::orderEvent(
+                    orderId: $orderId,
+                    fromStatus: null,
+                    toStatus: 'delivered',
+                    actorId: $cashier?->id,
+                    note: 'Venta directa en caja POS',
+                    request: $request,
+                );
+            });
+        } catch (RuntimeException $e) {
+            if ($e->getMessage() === 'INSUFFICIENT_BALANCE') {
+                return response()->json([
+                    'error' => 'Saldo disponible insuficiente en la cuenta del estudiante.',
+                    'code' => 'LIMIT_EXCEEDED',
+                ], 422);
             }
-        });
+            throw $e;
+        }
 
         if ($student && $student->guardian_id && ($student->notify_on_purchase ?? true)) {
             $displayAmount = Currency::format($totalAmountDisplay, $currency);
@@ -1246,19 +1354,50 @@ class RoleOperationsController extends Controller
             return response()->json(['error' => 'Esta orden ya fue anulada.'], 409);
         }
 
-        DB::transaction(function () use ($order) {
+        $actor = $request->user();
+        $previousStatus = $order->status;
+
+        DB::transaction(function () use ($order, $actor, $previousStatus, $request) {
             DB::table('orders')->where('id', $order->id)->update([
                 'status' => 'cancelled',
                 'updated_at' => now(),
             ]);
 
-            if ($order->payment_method === 'monthly_charge' && $order->student_id) {
+            if ($order->payment_method === 'monthly_charge' && $order->student_id && (float) $order->total_amount > 0) {
                 $student = User::find($order->student_id);
                 if ($student) {
-                    $student->available_balance = round((float) $student->available_balance + (float) $order->total_amount, 2);
-                    $student->save();
+                    WalletLedgerService::credit(
+                        student: $student,
+                        amountUsd: (float) $order->total_amount,
+                        type: 'refund',
+                        actorId: $actor?->id,
+                        guardianId: $student->guardian_id,
+                        orderId: (int) $order->id,
+                        note: "Reembolso por anulación #{$order->code}",
+                        request: $request,
+                    );
                 }
             }
+
+            AuditLogger::orderEvent(
+                orderId: (int) $order->id,
+                fromStatus: $previousStatus,
+                toStatus: 'cancelled',
+                actorId: $actor?->id,
+                note: 'Orden anulada y reembolsada por administración',
+                request: $request,
+            );
+
+            AuditLogger::log(
+                institutionId: $order->institution_id ?? ($actor?->institution_id ?: 'demo-school'),
+                actorId: $actor?->id,
+                action: 'order_refunded',
+                entityType: 'order',
+                entityId: $order->code,
+                beforeState: ['status' => $previousStatus],
+                afterState: ['status' => 'cancelled', 'refundedAmountUsd' => (float) $order->total_amount],
+                request: $request,
+            );
         });
 
         $refundedDisplay = Currency::convertFromBase((float) $order->total_amount, $currency);

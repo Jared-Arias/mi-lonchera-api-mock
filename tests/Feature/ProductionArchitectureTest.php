@@ -2,14 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\ConsentLog;
 use App\Models\Institution;
+use App\Models\OrderStatusEvent;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Support\WalletLedgerService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use LogicException;
 use Tests\TestCase;
 
 class ProductionArchitectureTest extends TestCase
@@ -221,5 +226,104 @@ class ProductionArchitectureTest extends TestCase
         $this->actingAs($superAdmin)->get('/saas-admin/demo-requests')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/consent-logs')->assertOk();
         $this->actingAs($superAdmin)->get('/saas-admin/users')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/wallet-transactions')->assertOk();
+        $this->actingAs($superAdmin)->get('/saas-admin/audit-logs')->assertOk();
+    }
+
+    public function test_append_only_ledger_immutability_idempotency_reconciliation_and_audit_trail(): void
+    {
+        $student = User::where('username', 'estudiante')->firstOrFail();
+
+        // 1. Seeded balance must reconcile exactly with SUM(wallet_transactions.amount)
+        $this->assertEquals(
+            (float) $student->available_balance,
+            WalletLedgerService::ledgerBalance($student->id)
+        );
+
+        // 2. Append-only immutability: updating or deleting past ledger rows throws LogicException
+        $firstEntry = WalletTransaction::where('student_id', $student->id)->firstOrFail();
+        $updateBlocked = false;
+        try {
+            $firstEntry->update(['amount' => 999.00]);
+        } catch (LogicException) {
+            $updateBlocked = true;
+        }
+        $this->assertTrue($updateBlocked);
+
+        $deleteBlocked = false;
+        try {
+            $firstEntry->delete();
+        } catch (LogicException) {
+            $deleteBlocked = true;
+        }
+        $this->assertTrue($deleteBlocked);
+
+        // 3. Idempotency-Key + X-Request-Id on POS monthly charge prevents double charging
+        $cashierToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'cajero',
+            'password' => '123456',
+        ])->json('token');
+
+        $idemKey = 'idem_test_pos_sale_001';
+        $reqId = 'req_trace_pos_001';
+
+        $firstSale = $this->withHeaders([
+            'Authorization' => "Bearer {$cashierToken}",
+            'Idempotency-Key' => $idemKey,
+            'X-Request-Id' => $reqId,
+        ])->postJson('/api/pos/sales', [
+            'studentId' => $student->id,
+            'totalAmount' => 3.00,
+            'paymentMethod' => 'monthly_charge',
+        ])->assertCreated();
+
+        $firstSale->assertHeader('X-Request-Id', $reqId);
+        $saleCode = $firstSale->json('code');
+
+        // Replay exact same Idempotency-Key: must NOT deduct a second time!
+        $replay = $this->withHeaders([
+            'Authorization' => "Bearer {$cashierToken}",
+            'Idempotency-Key' => $idemKey,
+        ])->postJson('/api/pos/sales', [
+            'studentId' => $student->id,
+            'totalAmount' => 3.00,
+            'paymentMethod' => 'monthly_charge',
+        ])->assertOk();
+
+        $this->assertSame($saleCode, $replay->json('code'));
+        $this->assertTrue((bool) $replay->json('idempotentReplay'));
+        $this->assertEquals(15.50, WalletLedgerService::ledgerBalance($student->id));
+
+        // 4. Guardian pre-order deducts via ledger
+        $this->flushHeaders();
+        $tutorToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'tutor',
+            'password' => '123456',
+        ])->json('token');
+
+        $preOrder = $this->withHeader('Authorization', "Bearer {$tutorToken}")
+            ->postJson("/api/guardian/students/{$student->id}/orders", [
+                'pickupSlot' => 'recreo',
+                'items' => [['productId' => 'bebida-1', 'quantity' => 1]],
+            ])->assertCreated();
+
+        $this->assertEquals(14.50, WalletLedgerService::ledgerBalance($student->id));
+
+        // 5. Admin refund appends +amount refund row, order_status_event, and audit_log
+        $adminToken = $this->postJson('/api/auth/login', [
+            'identifier' => 'admin',
+            'password' => '123456',
+        ])->json('token');
+
+        $this->withHeader('Authorization', "Bearer {$adminToken}")
+            ->postJson("/api/admin/orders/{$preOrder->json('code')}/refund")
+            ->assertOk();
+
+        $student->refresh();
+        $this->assertEquals(15.50, (float) $student->available_balance);
+        $this->assertEquals(15.50, WalletLedgerService::ledgerBalance($student->id));
+        $this->assertTrue(WalletTransaction::where('student_id', $student->id)->where('type', 'refund')->exists());
+        $this->assertTrue(AuditLog::where('action', 'order_refunded')->where('entity_id', $preOrder->json('code'))->exists());
+        $this->assertTrue(OrderStatusEvent::where('to_status', 'cancelled')->exists());
     }
 }

@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\WalletTransaction;
+use App\Support\AuditLogger;
 use App\Support\Currency;
 use App\Support\PushNotificationService;
 use App\Support\RealtimeBroadcaster;
+use App\Support\WalletLedgerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class StudentOrderController extends Controller
 {
@@ -130,7 +134,22 @@ class StudentOrderController extends Controller
             ];
         }
 
-        if ($paymentMethod === 'monthly_charge' && (float) $user->available_balance < $totalAmount) {
+        $idempotencyKey = WalletLedgerService::extractIdempotencyKey($request);
+        if ($idempotencyKey !== null) {
+            $existingTx = WalletTransaction::where('idempotency_key', $idempotencyKey)->first();
+            if ($existingTx && $existingTx->order_id) {
+                $existingOrder = DB::table('orders')->where('id', $existingTx->order_id)->first();
+                if ($existingOrder) {
+                    return response()->json([
+                        'currency' => Currency::meta($currency),
+                        'order' => $this->serializeOrder($existingOrder, $currency),
+                        'idempotentReplay' => true,
+                    ], 200);
+                }
+            }
+        }
+
+        if ($paymentMethod === 'monthly_charge' && WalletLedgerService::ledgerBalance($user->id) < $totalAmount) {
             return response()->json([
                 'error' => 'Saldo disponible insuficiente para este pedido.',
                 'code' => 'LIMIT_EXCEEDED',
@@ -139,71 +158,88 @@ class StudentOrderController extends Controller
 
         $code = 'ML-'.random_int(100000, 999999);
         $qrToken = 'QR-'.Str::upper(Str::random(12));
+        $requestId = $request->attributes->get('request_id');
 
-        $orderId = DB::transaction(function () use (
-            $user,
-            $institutionId,
-            $code,
-            $qrToken,
-            $totalAmount,
-            $totalQuantity,
-            $paymentMethod,
-            $pickupSlot,
-            $pickupLabel,
-            $lineItems
-        ) {
-            $id = DB::table('orders')->insertGetId([
-                'institution_id' => $institutionId,
-                'code' => $code,
-                'bar_id' => 'bar-central',
-                'bar_name' => 'Bar central',
-                'student_id' => $user->id,
-                'student_name' => $user->name,
-                'status' => 'ready',
-                'total_amount' => $totalAmount,
-                'currency_code' => 'USD',
-                'total_quantity' => $totalQuantity,
-                'payment_method' => $paymentMethod,
-                'pickup_slot' => $pickupSlot,
-                'pickup_label' => $pickupLabel,
-                'qr_token' => $qrToken,
-                'channel' => 'app',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            foreach ($lineItems as $line) {
-                DB::table('order_items')->insert([
-                    ...$line,
-                    'order_id' => $id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-
-            if ($paymentMethod === 'monthly_charge') {
-                $user->available_balance = round(max(0, (float) $user->available_balance - $totalAmount), 2);
-                $user->save();
-                $user->syncNormalizedStudentData();
-
-                DB::table('wallet_transactions')->insert([
+        try {
+            $orderId = DB::transaction(function () use (
+                $user,
+                $institutionId,
+                $code,
+                $qrToken,
+                $totalAmount,
+                $totalQuantity,
+                $paymentMethod,
+                $pickupSlot,
+                $pickupLabel,
+                $lineItems,
+                $requestId,
+                $request,
+                $idempotencyKey
+            ) {
+                $id = DB::table('orders')->insertGetId([
                     'institution_id' => $institutionId,
+                    'code' => $code,
+                    'bar_id' => 'bar-central',
+                    'bar_name' => 'Bar central',
                     'student_id' => $user->id,
                     'student_name' => $user->name,
-                    'guardian_id' => $user->guardian_id,
-                    'order_id' => $id,
-                    'type' => 'purchase',
-                    'amount' => -$totalAmount,
-                    'balance_after' => $user->available_balance,
+                    'status' => 'ready',
+                    'total_amount' => $totalAmount,
                     'currency_code' => 'USD',
-                    'note' => "Pedido #{$code}",
+                    'total_quantity' => $totalQuantity,
+                    'payment_method' => $paymentMethod,
+                    'pickup_slot' => $pickupSlot,
+                    'pickup_label' => $pickupLabel,
+                    'qr_token' => $qrToken,
+                    'channel' => 'app',
+                    'request_id' => $requestId,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-            }
 
-            return $id;
-        });
+                foreach ($lineItems as $line) {
+                    DB::table('order_items')->insert([
+                        ...$line,
+                        'order_id' => $id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
+                if ($paymentMethod === 'monthly_charge') {
+                    WalletLedgerService::debit(
+                        student: $user,
+                        amountUsd: $totalAmount,
+                        type: 'purchase',
+                        actorId: $user->id,
+                        guardianId: $user->guardian_id,
+                        orderId: $id,
+                        note: "Pedido #{$code}",
+                        request: $request,
+                        idempotencyKey: $idempotencyKey,
+                    );
+                }
+
+                AuditLogger::orderEvent(
+                    orderId: $id,
+                    fromStatus: null,
+                    toStatus: 'ready',
+                    actorId: $user->id,
+                    note: 'Pedido creado desde app estudiante',
+                    request: $request,
+                );
+
+                return $id;
+            });
+        } catch (RuntimeException $e) {
+            if ($e->getMessage() === 'INSUFFICIENT_BALANCE') {
+                return response()->json([
+                    'error' => 'Saldo disponible insuficiente para este pedido.',
+                    'code' => 'LIMIT_EXCEEDED',
+                ], 422);
+            }
+            throw $e;
+        }
 
         // Notify guardian via Push if enabled or low balance reached
         if ($user->guardian_id && ($user->notify_on_purchase ?? true)) {
